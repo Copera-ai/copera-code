@@ -50,6 +50,7 @@
   "dependencies": {
     "@deepseek-ai/dsh-client-ui-brand-copera": "workspace:*",
     "@deepseek-ai/dsh-client-ui-copera-account": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-visuals-copera": "workspace:*",
     "@deepseek-ai/dsh-copera-account": "workspace:*",
     "@deepseek-ai/dsh-llm-copera": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~"

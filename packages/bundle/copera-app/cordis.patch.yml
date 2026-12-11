@@ -216,3 +216,12 @@
     # menu over the coperaAccount Remote namespace of copera-account.
     - id: ui-copera-account
       name: '@deepseek-ai/dsh-client-ui-copera-account'
+
+# ── inline visuals ──────────────────────────────────────────────────────────
+
+# `visual` (SVG) and `visual-html` Chat fences in a sandboxed frame with an
+# "Open in panel" Sidebar tab, plus the system-prompt section that tells the
+# model when to answer with one and when to create the result in Copera.
+- insert:
+    - id: ui-visuals-copera
+      name: '@deepseek-ai/dsh-client-ui-visuals-copera'

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Visuales en el chat",
+    "description": "Muestra los bloques visual y visual-html del chat como vistas previas aisladas que se abren en el panel lateral, e indica al modelo cuándo usarlos."
+  }
+}

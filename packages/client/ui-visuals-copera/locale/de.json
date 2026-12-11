@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Grafiken im Chat",
+    "description": "Zeigt visual- und visual-html-Blöcke im Chat als isolierte Vorschauen an, die sich im Seitenbereich öffnen lassen, und sagt dem Modell, wann es sie verwenden soll."
+  }
+}
