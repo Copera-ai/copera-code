@@ -80,6 +80,26 @@ describe('desktop external plugin profile', () => {
     expect(lstatSync(path).isDirectory()).toBe(true)
     expect(lstatSync(join(profile, 'node_modules/plugin')).isDirectory()).toBe(true)
   })
+  // COPERA: a profile written before Computer Use shipped gains it; a list the person changed stays as it is.
+  it('adds Computer Use to a Desktop profile that holds exactly the earlier Copera bundles', async () => {
+    const { manager } = setup()
+    await manager.applyRelease()
+    const manifestPath = join(manager.paths.profile, 'package.json')
+    const earlier = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-copera-app']
+    const write = (bundles: string[]): void => {
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dsh: { profile: { bundles: string[] } } }
+      manifest.dsh.profile.bundles = bundles
+      writeFileSync(manifestPath, JSON.stringify(manifest))
+    }
+    const read = (): string[] => (JSON.parse(readFileSync(manifestPath, 'utf8')) as { dsh: { profile: { bundles: string[] } } }).dsh.profile.bundles
+    write(earlier)
+    await manager.applyRelease()
+    expect(read()).toEqual([...earlier, '@deepseek-ai/dsh-cua-bundle'])
+    write([...earlier, 'third-party-bundle'])
+    await manager.applyRelease()
+    expect(read()).toEqual([...earlier, 'third-party-bundle'])
+  })
+
   it('reuses plugin files without scanning manifests and can disable them', async () => {
     const { manager } = setup()
     await manager.applyRelease()

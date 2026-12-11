@@ -67,6 +67,20 @@ function migrateProfileSettings(projectDir: string): void {
   }
 }
 
+// COPERA: releases before Computer Use wrote the `copera` template alone into the Desktop profile; that exact list
+// becomes COPERA_DESKTOP_BUNDLES so an installed Copera Code gains Computer Use. Any other list is the person's.
+const PRE_COMPUTER_USE_BUNDLES: readonly string[] = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-copera-app']
+
+function migrateDesktopBundles(projectDir: string): void {
+  const path = join(projectDir, 'package.json')
+  if (!existsSync(path)) return
+  const manifest = JSON.parse(readFileSync(path, 'utf8')) as { dsh?: { profile?: { bundles?: unknown } } }
+  const bundles = manifest.dsh?.profile?.bundles
+  if (!Array.isArray(bundles) || bundles.length !== PRE_COMPUTER_USE_BUNDLES.length) return
+  if (!bundles.every((bundle, index) => bundle === PRE_COMPUTER_USE_BUNDLES[index])) return
+  writeFileSync(path, `${JSON.stringify({ ...manifest, dsh: { ...manifest.dsh, profile: { ...manifest.dsh?.profile, bundles: [...COPERA_DESKTOP_BUNDLES] } } }, undefined, 2)}\n`)
+}
+
 /** Initializes the Desktop profile and disables third-party bundles during recovery. */
 export class DesktopProjectManager {
   /**
@@ -95,6 +109,7 @@ export class DesktopProjectManager {
       // Validation only: an unreadable or mismatched runtime descriptor stops preparation before the Host starts.
       readDesktopRuntime(this.runtime.dsh)
       migrateProfileSettings(this.paths.profile)
+      migrateDesktopBundles(this.paths.profile) // COPERA: Computer Use for profiles written before it shipped.
       createPluginProfile(this.paths.profile)
       removeLinkProjections(this.paths.profile)
     })
