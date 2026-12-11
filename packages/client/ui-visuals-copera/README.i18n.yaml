@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/client/ui-visuals-copera/README.md
+/:
+  en: 1c11d37b821154bd
+  zh: 1dd8a1316e64a862
+/deepseek-ai-dsh-client-ui-visuals-copera:
+  en: efaee70fb7190b69
+  zh: 44fc3fb800e36cd5
+/deepseek-ai-dsh-client-ui-visuals-copera/summary:
+  en: 33cd3c037037aaa7
+  zh: a702c2c099e16dcd
+/deepseek-ai-dsh-client-ui-visuals-copera/table-of-contents:
+  en: 76368b6b1da79c80
+  zh: 434cf3c1f5db33cd
+/deepseek-ai-dsh-client-ui-visuals-copera/use-this-package:
+  en: 93c5fb2d3abc49ec
+  zh: fc74b761ec83c10f
+/deepseek-ai-dsh-client-ui-visuals-copera/understand-the-implementation:
+  en: bddc466154da1eda
+  zh: 4df914c7f72c3193
+/deepseek-ai-dsh-client-ui-visuals-copera/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-client-ui-visuals-copera/model-experience/inline-visual-guidance:
+  en: 8d6c059e2182a831
+  zh: be14feb2e1050a33
+/deepseek-ai-dsh-client-ui-visuals-copera/model-experience/inline-visual-guidance/what-the-model-sees:
+  en: c6b36d3384b9316b
+  zh: c8465539fda56de8
+/deepseek-ai-dsh-client-ui-visuals-copera/model-experience/inline-visual-guidance/token-effect:
+  en: d6513e93751ca72b
+  zh: 97eeab5f60771f9f
+/deepseek-ai-dsh-client-ui-visuals-copera/model-experience/inline-visual-guidance/kv-cache-effect:
+  en: f593dee718c5695c
+  zh: 3f2ebeea99c1355c
+/deepseek-ai-dsh-client-ui-visuals-copera/known-limitations-and-deferred-work:
+  en: 475ce74c0d9a135c
+  zh: e44dfac4b53974af
+/deepseek-ai-dsh-client-ui-visuals-copera/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 6c5f9788c6536776

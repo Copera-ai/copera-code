@@ -77,6 +77,8 @@
     { "path": "./packages/client/ui-settings-account" },
     // COPERA: Copera sign-in screen and account menu.
     { "path": "./packages/client/ui-copera-account" },
+    // COPERA: inline visual fences and their Sidebar tab.
+    { "path": "./packages/client/ui-visuals-copera/tsconfig.client.json" },
     { "path": "./packages/client/ui-account-notifications" },
     // Shared leaf: web e2e boots the real host webserver (fixture + real-host
     // smoke policy). webserver has zero workspace deps and no cordis merge,

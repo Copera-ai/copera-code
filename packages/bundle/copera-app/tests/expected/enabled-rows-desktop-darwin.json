@@ -225,5 +225,6 @@
   "llm-copera @deepseek-ai/dsh-llm-copera",
   "ui-brand-copera @deepseek-ai/dsh-client-ui-brand-copera",
   "ui-copera-account @deepseek-ai/dsh-client-ui-copera-account",
-  "copera-cli @deepseek-ai/dsh-copera-cli"
+  "copera-cli @deepseek-ai/dsh-copera-cli",
+  "ui-visuals-copera @deepseek-ai/dsh-client-ui-visuals-copera"
 ]

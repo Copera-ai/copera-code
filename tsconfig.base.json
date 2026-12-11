@@ -59,6 +59,9 @@
       // COPERA: aliases for the Copera sign-in screen client package.
       "@deepseek-ai/dsh-client-ui-copera-account": ["./packages/client/ui-copera-account/src/index.ts"],
       "@deepseek-ai/dsh-client-ui-copera-account/client": ["./packages/client/ui-copera-account/src/client/index.ts"],
+      // COPERA: aliases for the inline visuals client package.
+      "@deepseek-ai/dsh-client-ui-visuals-copera": ["./packages/client/ui-visuals-copera/src/index.ts"],
+      "@deepseek-ai/dsh-client-ui-visuals-copera/client": ["./packages/client/ui-visuals-copera/src/client/index.ts"],
       "@deepseek-ai/dsh-api-gateway/stream-protocol": ["./packages/api/gateway/src/stream-protocol.ts"],
       "@deepseek-ai/dsh-deepseek-account": ["./packages/account/deepseek-account/src/index.ts"],
       "@deepseek-ai/dsh-deepseek-account/types": ["./packages/account/deepseek-account/src/types.ts"],

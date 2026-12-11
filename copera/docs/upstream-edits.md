@@ -2,7 +2,7 @@
 
 Every change Copera Code makes to a file that comes from the upstream DeepSeek Harness, and every file it adds inside an upstream directory, one line each: file, what, why. Hand edits carry a `// COPERA:`, `# COPERA:`, `REM COPERA:`, or `<!-- COPERA: -->` marker where the format allows comments; strict JSON files, Markdown, binary assets, and generator outputs carry none. The base is the upstream release 0.2.3-alpha.2, `BASE=$(git merge-base master upstream/master)` until the first sync. Copera-owned trees (`packages/*/*copera*`, `scripts/copera/`, `copera/`, `.github/workflows/copera-ci.yml`) are not listed.
 
-Check before an upstream merge: `git diff --stat "$BASE" -- . ':!packages/bundle/copera-app' ':!packages/llm/llm-copera' ':!packages/account/copera-account' ':!packages/client/ui-brand-copera' ':!packages/client/ui-copera-account' ':!packages/util/copera-launch' ':!packages/web/web-search-copera' ':!scripts/copera' ':!copera'` must list only files named below.
+Check before an upstream merge: `git diff --stat "$BASE" -- . ':!packages/bundle/copera-app' ':!packages/llm/llm-copera' ':!packages/account/copera-account' ':!packages/client/ui-brand-copera' ':!packages/client/ui-copera-account' ':!packages/client/ui-visuals-copera' ':!packages/util/copera-launch' ':!packages/web/web-search-copera' ':!packages/connector/copera-cli' ':!scripts/copera' ':!copera'` must list only files named below.
 
 ## Repository root
 
@@ -10,9 +10,9 @@ Check before an upstream merge: `git diff --stat "$BASE" -- . ':!packages/bundle
 - `THIRD_PARTY_NOTICES.md` — regenerated with the Fonts section (Inter, OFL-1.1) by `pnpm run gen-third-party-notices` (generator output, no marker).
 - `BRAND_GUIDELINES.md`, `BRAND_GUIDELINES.zh.md`, `BRAND_GUIDELINES.i18n.yaml` — appends a `## Copera Code fork` section; the upstream text and its recorded hash are unchanged — states how the fork's brand relates to the upstream guidelines.
 - `package.json` — `copera-code` script running `scripts/copera/dev-launch.mjs` (strict JSON, no marker) — runs the product launcher from source.
-- `tsconfig.host.json` — project references for `packages/bundle/copera-app`, `packages/account/copera-account`, `packages/llm/llm-copera`, `packages/util/copera-launch`, `packages/web/web-search-copera`, and `packages/connector/copera-cli` — every package registers in exactly one compiler aggregate, and the Typert generator analyzes only aggregate members.
-- `tsconfig.client.json` — references to `packages/client/ui-brand-copera` and `packages/client/ui-copera-account` (`// COPERA:`) — same reason for the client packages.
-- `tsconfig.base.json` — hand-written aliases outside the generated region: `@deepseek-ai/dsh-copera-account/types` (the generated `lib/typert.remote-client.d.ts` imports it), `@deepseek-ai/dsh-client-ui-brand-copera`, `@deepseek-ai/dsh-client-ui-copera-account` and its `/client` subpath (`// COPERA:`; `gen-tsconfig-paths` does not write `dsh-client-*` aliases).
+- `tsconfig.host.json` — project references for `packages/bundle/copera-app`, `packages/account/copera-account`, `packages/llm/llm-copera`, `packages/util/copera-launch`, `packages/web/web-search-copera`, `packages/connector/copera-cli`, and the Host leaf `packages/client/ui-visuals-copera/tsconfig.host.json` (`// COPERA:`) — every package registers in exactly one compiler aggregate, and the Typert generator analyzes only aggregate members.
+- `tsconfig.client.json` — references to `packages/client/ui-brand-copera`, `packages/client/ui-copera-account`, and `packages/client/ui-visuals-copera/tsconfig.client.json` (`// COPERA:`) — same reason for the client packages.
+- `tsconfig.base.json` — hand-written aliases outside the generated region: `@deepseek-ai/dsh-copera-account/types` (the generated `lib/typert.remote-client.d.ts` imports it), `@deepseek-ai/dsh-client-ui-brand-copera`, `@deepseek-ai/dsh-client-ui-copera-account` and `@deepseek-ai/dsh-client-ui-visuals-copera` with their `/client` subpaths (`// COPERA:`; `gen-tsconfig-paths` does not write `dsh-client-*` aliases).
 
 ## CLI (`apps/cli`)
 
@@ -130,7 +130,7 @@ Check before an upstream merge: `git diff --stat "$BASE" -- . ':!packages/bundle
 - `packages/llm/README.md`, `README.zh.md`, `README.i18n.yaml` — adds the `llm-copera` row — same reason.
 - `packages/bundle/README.md`, `README.zh.md`, `README.i18n.yaml` — adds the `copera-app` row — same reason.
 - `packages/util/README.md`, `README.zh.md`, `README.i18n.yaml` — adds the `copera-launch` row — same reason.
-- `packages/client/README.md`, `README.zh.md`, `README.i18n.yaml` — adds the `ui-brand-copera` and `ui-copera-account` rows — same reason.
+- `packages/client/README.md`, `README.zh.md`, `README.i18n.yaml` — adds the `ui-brand-copera`, `ui-copera-account`, and `ui-visuals-copera` rows — same reason.
 - `packages/connector/README.md`, `README.zh.md`, `README.i18n.yaml` — adds the `copera-cli` row — same reason.
 - `docs/capability-seams.zh.md`, `docs/capability-seams.i18n.yaml` — the Chinese side mirrors the generated `coperaAccount`, `coperaTokens`, and `coperaProductLock` graph nodes and table rows, and the pairing record is re-recorded — the Chinese page is maintained by hand beside the generated English page.
 - `docs/copera/new-package-checklist.md` — moved to `copera/docs/new-package-checklist.md` — Markdown under `docs/` must ship as an English and Chinese pair; Copera notes live outside that tree.
@@ -140,14 +140,14 @@ Check before an upstream merge: `git diff --stat "$BASE" -- . ':!packages/bundle
 Regenerate these with the named command; never edit them by hand.
 
 - `tsconfig.base.json` (generated region) — `pnpm run gen-tsconfig-paths` writes the `@deepseek-ai/dsh-copera-app`, `-copera-account`, `-llm-copera`, `-copera-launch`, `-web-search-copera`, and `-copera-cli` aliases.
-- `pnpm-lock.yaml` — `pnpm install` records the six Copera workspace packages, their dependencies, the CLI and Desktop dependencies, the locale devDependency, and `@deepseek-ai/dsh-web-search-copera` and `@deepseek-ai/dsh-copera-cli` with their dependencies.
+- `pnpm-lock.yaml` — `pnpm install` records the Copera workspace packages, their dependencies, the CLI and Desktop dependencies, the locale devDependency, and `@deepseek-ai/dsh-web-search-copera` and `@deepseek-ai/dsh-copera-cli` with their dependencies.
 - `docs/cli-help.md`, `docs/cli-help.zh.md`, `docs/cli-help.i18n.yaml` — `pnpm run gen-cli-help` adds the `dsh copera` page.
 - `docs/config-catalog.md`, `docs/config-catalog.zh.md` — `pnpm run gen-config-catalog` lists the Copera packages (including the `copera-product-lock` guard), the `locale` catalog fields, and `authentication-token`'s `entryLabel`, and `copera-cli`'s `binDir` and `tokenPage`.
 - `docs/module-graph.md`, `docs/module-graph.zh.md` — `pnpm run gen-module-graph` adds the Copera nodes and their edges.
 - `packages/preset/agent-preset/skills/dsh-doc/references/packages.md` — `pnpm run gen-plugin-packages` lists the Copera packages.
 - `docs/subsystems/account.md`, `docs/subsystems/account.zh.md`, `docs/subsystems/boot.md`, `docs/subsystems/boot.zh.md`, `packages/extensions/tool-cordis/src/api-catalog.ts` — `pnpm run gen-cordis-catalog` adds the `ctx.coperaAccount`, `ctx.coperaTokens`, and `ctx.coperaProductLock` API entries.
 - `docs/capability-seams.md`, `docs/event-producer-consumer.md`, `docs/event-producer-consumer.zh.md` — `pnpm run gen-doc-graphs` adds the Copera services (including `coperaProductLock`), the `locale` consumer of `webserver/index-inject`, and the guard's `llm/adapters-updated` listener.
-- `packages/extensions/cordis-client-runner/src/client/slot-catalog.ts` — `pnpm run gen-client-catalog` adds the `copera-account.gate.mark` slot and the occupants of `ui-brand-copera` and `ui-copera-account`.
+- `packages/extensions/cordis-client-runner/src/client/slot-catalog.ts` — `pnpm run gen-client-catalog` adds the `copera-account.gate.mark` slot and the occupants of `ui-brand-copera`, `ui-copera-account`, and `ui-visuals-copera` (the `visual` and `visual-html` fence keys and the `copera-visual` tab seats).
 
 ## Refreshing the restated presets
 

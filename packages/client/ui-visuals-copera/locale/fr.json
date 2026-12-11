@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Visuels dans le chat",
+    "description": "Affiche les blocs visual et visual-html du chat comme aperçus isolés qui s'ouvrent dans le panneau latéral, et indique au modèle quand les utiliser."
+  }
+}

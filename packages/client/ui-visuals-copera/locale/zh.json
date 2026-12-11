@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "内联可视化",
+    "description": "在聊天中将 visual 与 visual-html 代码块渲染为可在侧栏打开的沙箱预览，并告诉模型何时使用它们。"
+  }
+}

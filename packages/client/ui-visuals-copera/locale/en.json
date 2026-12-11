@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Inline visuals",
+    "description": "Render visual and visual-html blocks in chat as sandboxed previews that open in the side panel, and tell the model when to use them."
+  }
+}
