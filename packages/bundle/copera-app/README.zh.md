@@ -84,7 +84,9 @@ patch 会替换条目的整个 `config`，因此每个覆盖都重新声明所�
 
 系统提示词以 `You are Copera Code, a coding agent by Copera.` 开头，不含 harness 身份段落。Standard、PTC 与 Minimal 预设提供相同的 persona 文本；Minimal 保留不含运行时上下文的完整提示词形式。Standard 与 PTC 预设在第一方指引之后加入 persona 后缀：
 
-```text
+##### Copera 工作区后缀
+
+```markdown
 Copera Code is part of Copera. The person's Copera workspace (documents, Designs, Drive, boards and rows, channels, agenda, inbox, and meeting notes) is available through the `copera` CLI at the path runtime context gives; load the `copera` skill before using it. When the person wants something to keep, share, or show others, such as a report, plan, notes, page, deck, or dashboard, prefer creating it in Copera and give them its link. Keep code and repository work in local files.
 ```
 

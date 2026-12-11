@@ -29,6 +29,11 @@ vi.mock('node:child_process', async importOriginal => ({
   execFileSync: (file: string) => file === '/usr/libexec/PlistBuddy' ? '12.0\n' : '24.18.1\n',
 }))
 vi.mock('../scripts/prepare-command-link.ts', () => ({ prepareCommandLink: state.commandLink }))
+// COPERA: the pinned copera CLI download has its own spec; here it must not reach the network.
+vi.mock('../../../scripts/copera/copera-cli.ts', () => ({
+  coperaCliAsset: () => ({ file: 'copera.tar.gz', sha256: '' }),
+  prepareCoperaCli: async () => '/runtime/copera-cli/copera',
+}))
 // The compiled command manager is a build input; all source resource copies use real files.
 vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs')>()

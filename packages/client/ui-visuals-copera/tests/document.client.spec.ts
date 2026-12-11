@@ -2,7 +2,7 @@
 /** Frame documents carry the policy first, drop redirects, and accept only well-formed height messages. */
 import { describe, expect, it } from 'vitest'
 import {
-  FRAME_POLICY, MAX_INLINE_HEIGHT, SIZE_MESSAGE, buildVisualDocument, documentPolicy, readSizeMessage, readVisualTheme,
+  FRAME_POLICY, MAX_INLINE_HEIGHT, SIZE_EVENT_TYPE, buildVisualDocument, documentPolicy, readSizeMessage, readVisualTheme,
   themeStyle, visualKey, type VisualTheme,
 } from '../src/client/document.ts'
 
@@ -77,11 +77,11 @@ describe('theme', () => {
 
 describe('height messages', () => {
   it('accepts only this frame id with a finite height, clamped to the maximum', () => {
-    expect(readSizeMessage({ type: SIZE_MESSAGE, id: 'f', height: 120.2 }, 'f', MAX_INLINE_HEIGHT)).toBe(121)
-    expect(readSizeMessage({ type: SIZE_MESSAGE, id: 'f', height: 99_999 }, 'f', MAX_INLINE_HEIGHT)).toBe(MAX_INLINE_HEIGHT)
-    expect(readSizeMessage({ type: SIZE_MESSAGE, id: 'f', height: -5 }, 'f', MAX_INLINE_HEIGHT)).toBe(0)
-    for (const data of [null, 'x', { type: 'other', id: 'f', height: 1 }, { type: SIZE_MESSAGE, id: 'g', height: 1 },
-      { type: SIZE_MESSAGE, id: 'f', height: '1' }, { type: SIZE_MESSAGE, id: 'f', height: Number.NaN }, { type: SIZE_MESSAGE, id: 'f' }]) {
+    expect(readSizeMessage({ type: SIZE_EVENT_TYPE, id: 'f', height: 120.2 }, 'f', MAX_INLINE_HEIGHT)).toBe(121)
+    expect(readSizeMessage({ type: SIZE_EVENT_TYPE, id: 'f', height: 99_999 }, 'f', MAX_INLINE_HEIGHT)).toBe(MAX_INLINE_HEIGHT)
+    expect(readSizeMessage({ type: SIZE_EVENT_TYPE, id: 'f', height: -5 }, 'f', MAX_INLINE_HEIGHT)).toBe(0)
+    for (const data of [null, 'x', { type: 'other', id: 'f', height: 1 }, { type: SIZE_EVENT_TYPE, id: 'g', height: 1 },
+      { type: SIZE_EVENT_TYPE, id: 'f', height: '1' }, { type: SIZE_EVENT_TYPE, id: 'f', height: Number.NaN }, { type: SIZE_EVENT_TYPE, id: 'f' }]) {
       expect(readSizeMessage(data, 'f', MAX_INLINE_HEIGHT)).toBeUndefined()
     }
   })

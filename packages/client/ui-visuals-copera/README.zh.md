@@ -24,7 +24,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用此包
 
-`copera` profile 通过 [`dsh-copera-app`](../../bundle/copera-app/README.md) 挂载此行。其他组合可将它与 Chat、右侧栏和主题服务一起挂载；此行没有 Config：
+`copera` profile 通过 [`dsh-copera-app`](../../bundle/copera-app/README.zh.md) 挂载此行。其他组合可将它与 Chat、右侧栏和主题服务一起挂载；此行没有 Config：
 
 ```yaml
 - id: ui-visuals-copera
@@ -61,6 +61,8 @@ Host 入口通过 `ctx.systemPrompt.section` 以 `DELIVERABLE_FILE_REFERENCES` �
 #### 模型看到的内容
 
 每次组装都包含一个名为 `ui:copera-visuals` 的固定段落：
+
+##### 内联可视化指引
 
 ```markdown
 This chat renders two fenced block languages as sandboxed previews: ```visual for one self-contained SVG (start with <svg viewBox="...">) and ```visual-html for a small HTML document with inline CSS and JavaScript. Use one when a picture explains faster than prose: a chart of numbers you already have, a small diagram or flow, a side-by-side comparison, or a quick interface mockup. Keep the surrounding explanation short, and answer in ordinary Markdown when the result is mainly text, commands, or code changes. Previews cannot load anything from the network, so inline every style, script, image, and value. Color with the CSS variables --visual-fg, --visual-muted, --visual-border, --visual-accent, and --visual-series-1 through --visual-series-6 so the preview follows the light or dark theme. A preview lives only in this chat. When the user wants to keep or share the result, or asks to save it to Copera, create it in Copera with the copera skill instead.

@@ -27,7 +27,7 @@ Out of scope: installing a generated app on the computer (nothing exists to reus
 | Compute channels | Public API only lists them; SSH info, keys and power are GraphQL with session login | Backend: public compute routes and scope. Harness: upstream environments (#9358) after a sync, Computers page, connect card |
 | Remote sessions | `liveshare` (experimental) tunnels to a relay that is not in the repo | Backend: a relay. Harness: liveshare on, own devices only |
 | Inline visuals | Code fences render only math and diff; HTML preview exists in the drawer | Harness: a fence renderer for `visual` blocks, drawer action, prompt section |
-| Upstream | 1,887 commits ahead of the fork point `4b399c39a6` | A sync on its own branch |
+| Upstream | 1,887 commits ahead of the fork point (upstream release `0.2.3-alpha.2`) | A sync on its own branch |
 
 ## Phases
 

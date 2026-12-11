@@ -12,8 +12,8 @@
   en: f21ed76057bfaf1d
   zh: 2e4761a8d7980da4
 /deepseek-ai-dsh-copera-cli/table-of-contents:
-  en: b563e4ec4727d0de
-  zh: 44ebe7ceeda3dff6
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
 /deepseek-ai-dsh-copera-cli/use-this-package:
   en: bbff250eba0f1b89
   zh: 0a618f05cc88ee2b
@@ -90,5 +90,8 @@
   en: 67398dd4e4b02db9
   zh: 55292b544f38df44
 /deepseek-ai-dsh-copera-cli/known-limitations-and-deferred-work:
-  en: e3e81e2817d8edfc
-  zh: b8e35c5e84cc16e2
+  en: f798d20c718be016
+  zh: 28690cd306c87e86
+/deepseek-ai-dsh-copera-cli/known-limitations-and-deferred-work/dev-note:
+  en: c97f7e7e46572ac6
+  zh: 2aab23388f804330

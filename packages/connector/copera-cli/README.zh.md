@@ -18,6 +18,7 @@ Copera CLI 插件让对话通过 `copera` CLI 使用用户的 Copera 工作区�
 - [进一步探索](#further-exploration)
 - [模型体验](#model-experience)
 - [已知限制与延期工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
@@ -158,3 +159,13 @@ Copera CLI: run `copera` by its absolute path with the call operator, & '<binDir
 - 发行版中的 macOS CLI 只有临时签名；签名的桌面端构建必须用应用的 Developer ID 为其签名以完成公证，Windows 可执行文件也没有 Copera 的 Authenticode 签名。
 - 在文件沙箱下，在工作区之外写入 `~/.copera.toml` 或 CLI 缓存的命令可能被拒绝，之后需要单条命令审批。
 - 技能按 `copera` 0.21.0 编写；通过 npm 安装或从源码运行时使用 `PATH` 上的 `copera`，其版本可能不同。
+
+<a id="dev-note"></a>
+### 开发备注
+
+<details>
+<summary>维护者工作上下文——点击展开</summary>
+
+检出的代码中没有 `copera` 二进制文件。要从源码针对真实 CLI 运行该插件，先运行一次 `pnpm exec tsx scripts/copera/copera-cli.ts --out <dir>`，再以 `DSH_COPERA_CLI_DIR=<dir>` 启动，或把 CLI 安装到 `PATH` 上。测试规格通过 `binDir` 使用替身可执行文件。
+
+</details>

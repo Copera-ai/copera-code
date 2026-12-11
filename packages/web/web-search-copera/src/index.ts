@@ -11,12 +11,6 @@ import type {} from '@deepseek-ai/dsh-web'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
 import { DuckDuckGoSearchProvider } from './provider.ts'
 
-export {
-  DUCKDUCKGO_SEARCH_PROVIDER_ID,
-  DuckDuckGoSearchProvider,
-  RATE_LIMITED_CODE,
-  TIMEOUT_CODE,
-} from './provider.ts'
 export type { DuckDuckGoSearchSettings } from './provider.ts'
 
 /** Cordis plugin name used by loader diagnostics. */

@@ -18,6 +18,7 @@ The Copera CLI plugin lets conversations use the person's Copera workspace throu
 - [Further Exploration](#further-exploration)
 - [Model Experience](#model-experience)
 - [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
 
 -----
 
@@ -158,3 +159,13 @@ The system prompt does not change; loading or unloading the row, or a changed pa
 - The macOS CLI from the release is only ad-hoc signed; a signed Desktop build must sign it with the app's Developer ID for notarization, and the Windows executable is not Authenticode-signed by Copera.
 - Under a file sandbox, commands that write `~/.copera.toml` or the CLI cache outside the workspace can be denied and then need single-command approval.
 - The skill follows `copera` 0.21.0; an npm-installed or source run uses whatever `copera` is on `PATH`, which may be another version.
+
+<a id="dev-note"></a>
+### Dev Note
+
+<details>
+<summary>Working context for maintainers — click to expand</summary>
+
+A checkout has no `copera` binary. To run the plugin from source against the real CLI, run `pnpm exec tsx scripts/copera/copera-cli.ts --out <dir>` once and launch with `DSH_COPERA_CLI_DIR=<dir>`, or install the CLI on `PATH`. Specs use stand-in executables through `binDir`.
+
+</details>

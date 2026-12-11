@@ -7204,18 +7204,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ContinuableCreateSpec {\n    readonly seed?: readonly SessionEvent[];\n}',
   },
   {
-    name: 'CoperaAccountProfile',
-    declaration: 'export interface CoperaAccountProfile {\n    readonly name: string;\n    readonly email: string;\n    readonly workspaceName: string;\n}',
-  },
-  {
-    name: 'CoperaAccountState',
-    declaration: 'export interface CoperaAccountState {\n    readonly status: \'signed-out\' | \'signed-in\';\n    readonly via: \'oauth\' | \'env-token\' | null;\n    readonly profile: CoperaAccountProfile | null;\n    readonly attempt: CoperaSignInAttempt | null;\n    readonly notice: \'session-expired\' | null;\n}',
-  },
-  {
-    name: 'CoperaSignInAttempt',
-    declaration: 'export interface CoperaSignInAttempt {\n    readonly phase: \'awaiting-browser\' | \'denied\' | \'expired\' | \'failed\';\n    readonly authorizeUrl: string;\n    readonly expiresAt: number;\n}',
-  },
-  {
     name: 'CordisDynamicPackageId',
     declaration: 'export type CordisDynamicPackageId = Branded<\'CordisDynamicPackageId\'>;',
   },

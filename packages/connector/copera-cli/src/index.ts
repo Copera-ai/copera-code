@@ -33,8 +33,8 @@ export interface Config {
   tokenPage: string
 }
 
-/** Validates {@link Config}. */
-export const Config: z<Config> = z.object({
+/** Validates the plugin options into a {@link Config}; `tokenPage` defaults to Copera's token page. */
+export const Config: z<Partial<Config>, Config> = z.object({
   binDir: z.string().min(1),
   tokenPage: z.string().pattern(/^https:\/\/[^/?#@]+\//u).default('https://app.copera.ai/oauth/cli'),
 })

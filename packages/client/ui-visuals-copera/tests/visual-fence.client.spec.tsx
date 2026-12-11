@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import type { ThemeSnapshot } from '@deepseek-ai/dsh-client-ui-theme/client'
-import { FRAME_POLICY, MAX_INLINE_HEIGHT, SIZE_MESSAGE } from '../src/client/document.ts'
+import { FRAME_POLICY, MAX_INLINE_HEIGHT, SIZE_EVENT_TYPE } from '../src/client/document.ts'
 import { VisualFenceLayer } from '../src/client/VisualFence.tsx'
 import { VisualTab, type VisualTabParams } from '../src/client/VisualTab.tsx'
 import { en } from '../src/client/locales.ts'
@@ -64,13 +64,13 @@ it('takes the height its own frame reports and ignores other windows, origins an
   }
   const height = () => host.style.getPropertyValue('--visual-frame-height')
   const initial = height()
-  post({ type: SIZE_MESSAGE, id: frameId, height: 300 }, window)
-  post({ type: SIZE_MESSAGE, id: frameId, height: 300 }, frame.contentWindow, 'https://example.com')
-  post({ type: SIZE_MESSAGE, id: 'other', height: 300 }, frame.contentWindow)
+  post({ type: SIZE_EVENT_TYPE, id: frameId, height: 300 }, window)
+  post({ type: SIZE_EVENT_TYPE, id: frameId, height: 300 }, frame.contentWindow, 'https://example.com')
+  post({ type: SIZE_EVENT_TYPE, id: 'other', height: 300 }, frame.contentWindow)
   expect(height()).toBe(initial)
-  post({ type: SIZE_MESSAGE, id: frameId, height: 300 }, frame.contentWindow)
+  post({ type: SIZE_EVENT_TYPE, id: frameId, height: 300 }, frame.contentWindow)
   expect(height()).toBe('300px')
-  post({ type: SIZE_MESSAGE, id: frameId, height: 50_000 }, frame.contentWindow)
+  post({ type: SIZE_EVENT_TYPE, id: frameId, height: 50_000 }, frame.contentWindow)
   expect(height()).toBe(`${MAX_INLINE_HEIGHT}px`)
 })
 

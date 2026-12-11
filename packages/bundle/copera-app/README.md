@@ -84,7 +84,9 @@ A patch replaces a row's whole `config`, so each override restates every key of 
 
 The system prompt starts with `You are Copera Code, a coding agent by Copera.` without the harness identity section. The Standard, PTC, and Minimal presets supply the same persona text; Minimal keeps its complete-prompt form without runtime context. The Standard and PTC presets add a persona suffix after the first-party guidance:
 
-```text
+##### Copera workspace suffix
+
+```markdown
 Copera Code is part of Copera. The person's Copera workspace (documents, Designs, Drive, boards and rows, channels, agenda, inbox, and meeting notes) is available through the `copera` CLI at the path runtime context gives; load the `copera` skill before using it. When the person wants something to keep, share, or show others, such as a report, plan, notes, page, deck, or dashboard, prefer creating it in Copera and give them its link. Keep code and repository work in local files.
 ```
 

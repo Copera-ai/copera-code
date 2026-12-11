@@ -1,4 +1,7 @@
-/** The browser entry registers both fence layers, the tab type and its seats, opens visuals by content key, and removes everything on unload. */
+/**
+ * The browser entry registers both fence layers, the tab type and its seats, opens visuals by content key, and removes
+ * everything on unload.
+ */
 import { Context } from '@deepseek-ai/cordis'
 import { SidebarRightTabRegistry } from '@deepseek-ai/dsh-client-ui-sidebar-right/src/client/tab-registry.ts'
 import { expect, it, onTestFinished, vi } from 'vitest'

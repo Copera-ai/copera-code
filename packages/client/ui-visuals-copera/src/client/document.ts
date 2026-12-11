@@ -13,7 +13,7 @@ export const VISUAL_FENCES = { visual: 'svg', 'visual-html': 'html' } as const s
 export type VisualFence = keyof typeof VISUAL_FENCES
 
 /** The `type` of the frame's height message. */
-export const SIZE_MESSAGE = 'copera-visual/size'
+export const SIZE_EVENT_TYPE = 'copera-visual/size'
 
 /** Inline frames never grow past this height; taller content scrolls inside the frame. */
 export const MAX_INLINE_HEIGHT = 720
@@ -126,7 +126,7 @@ export function reporterScript(frameId: string): string {
     const height = Math.ceil(document.body.getBoundingClientRect().height)
     if (height === last) return
     last = height
-    parent.postMessage({ type: ${JSON.stringify(SIZE_MESSAGE)}, id, height }, '*')
+    parent.postMessage({ type: ${JSON.stringify(SIZE_EVENT_TYPE)}, id, height }, '*')
   }
   const start = () => { new ResizeObserver(post).observe(document.body); post() }
   if (document.body) start()
@@ -141,7 +141,8 @@ export function reporterScript(frameId: string): string {
  * @param input - kind, fence body, theme, frame id and nonce.
  * @returns a complete HTML document for `srcdoc`.
  */
-export function buildVisualDocument({ kind, code, theme, frameId, nonce }: VisualDocumentInput): string {
+export function buildVisualDocument(input: VisualDocumentInput): string {
+  const { kind, code, theme, frameId, nonce } = input
   const parsed = new DOMParser().parseFromString(kind === 'svg' ? `<!doctype html><body>${code}</body>` : code, 'text/html')
   for (const element of parsed.querySelectorAll('base, meta[http-equiv]')) element.remove()
   const policy = parsed.createElement('meta')
@@ -165,7 +166,7 @@ export function buildVisualDocument({ kind, code, theme, frameId, nonce }: Visua
  */
 export function readSizeMessage(data: unknown, frameId: string, max: number): number | undefined {
   if (typeof data !== 'object' || data === null) return undefined
-  if (!('type' in data) || data.type !== SIZE_MESSAGE) return undefined
+  if (!('type' in data) || data.type !== SIZE_EVENT_TYPE) return undefined
   if (!('id' in data) || data.id !== frameId) return undefined
   if (!('height' in data) || typeof data.height !== 'number' || !Number.isFinite(data.height)) return undefined
   return Math.min(Math.max(0, Math.ceil(data.height)), max)

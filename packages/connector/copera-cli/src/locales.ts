@@ -28,6 +28,156 @@ export const en = {
 /** Every key of the Copera CLI text. */
 export type CoperaTextKey = keyof typeof en
 
+/** Chinese dictionary, kept in step with {@link en}. */
+export const zh: Record<CoperaTextKey, string> = {
+  'section.title': 'Copera CLI 账号',
+  'status.checking': '正在检查连接',
+  'status.disconnected': '未连接',
+  'status.connected': '已连接',
+  'step.authorizing': '正在等待保存的令牌',
+  'step.connecting': '正在连接',
+  'detail.signed-out': '连接 Copera CLI 后，Agent 就可以使用你在 Copera 中的文档、Designs、云盘、看板、频道、日程和收件箱。',
+  'detail.connected': 'Agent 可以在对话中使用 Copera。',
+  'detail.authorizing': '在 Copera 页面创建令牌，然后在终端运行 "{program}" auth login --token 并粘贴令牌。令牌保存后，此处会自动更新。',
+  hint: '该令牌与终端中的 copera 命令共用。',
+  failed: '没有保存令牌，请重试。',
+  'action.connect': '连接 Copera CLI',
+  'action.open': '打开 Copera 页面',
+  'action.cancel': '取消',
+  'action.check': '重新检查',
+  'badge.connected': '已连接',
+  'badge.disconnected': '未连接',
+  'badge.connecting': '正在连接',
+  'activation.title': '连接 Copera CLI',
+  'activation.body': 'Copera CLI 插件已开启。连接后即可在对话中使用你的 Copera 工作区。',
+  'notice.connected': 'Copera CLI 已连接',
+}
+
+/** Japanese dictionary. */
+export const ja: Record<CoperaTextKey, string> = {
+  'section.title': 'Copera CLI アカウント',
+  'status.checking': '接続を確認しています',
+  'status.disconnected': '未接続',
+  'status.connected': '接続済み',
+  'step.authorizing': '保存されたトークンを待っています',
+  'step.connecting': '接続しています',
+  'detail.signed-out': 'Copera CLI を接続すると、エージェントが Copera のドキュメント、Designs、ドライブ、ボード、チャンネル、予定、受信トレイを扱えるようになります。',
+  'detail.connected': 'エージェントは会話の中で Copera を使えます。',
+  'detail.authorizing': 'Copera のページでトークンを作成し、ターミナルで "{program}" auth login --token を実行して貼り付けてください。トークンが保存されると、この欄が更新されます。',
+  hint: 'このトークンはターミナルの copera コマンドと共有されます。',
+  failed: 'トークンは保存されませんでした。もう一度お試しください。',
+  'action.connect': 'Copera CLI を接続',
+  'action.open': 'Copera のページを開く',
+  'action.cancel': 'キャンセル',
+  'action.check': 'もう一度確認',
+  'badge.connected': '接続済み',
+  'badge.disconnected': '未接続',
+  'badge.connecting': '接続中',
+  'activation.title': 'Copera CLI を接続',
+  'activation.body': 'Copera CLI プラグインはオンです。接続すると、会話で Copera ワークスペースを使えます。',
+  'notice.connected': 'Copera CLI を接続しました',
+}
+
+/** Spanish dictionary. */
+export const es: Record<CoperaTextKey, string> = {
+  'section.title': 'Cuenta de Copera CLI',
+  'status.checking': 'Comprobando la conexión',
+  'status.disconnected': 'Sin conectar',
+  'status.connected': 'Conectado',
+  'step.authorizing': 'Esperando un token guardado',
+  'step.connecting': 'Conectando',
+  'detail.signed-out': 'Conecta Copera CLI para que el agente trabaje con tus documentos, Designs, Drive, tableros, canales, agenda y bandeja de entrada de Copera.',
+  'detail.connected': 'El agente puede usar Copera en las conversaciones.',
+  'detail.authorizing': 'Crea un token en la página de Copera, luego ejecuta "{program}" auth login --token en una terminal y pégalo allí. Esta sección se actualiza cuando se guarda el token.',
+  hint: 'El token se comparte con el comando copera de tu terminal.',
+  failed: 'No se guardó ningún token. Inténtalo de nuevo.',
+  'action.connect': 'Conectar Copera CLI',
+  'action.open': 'Abrir la página de Copera',
+  'action.cancel': 'Cancelar',
+  'action.check': 'Comprobar de nuevo',
+  'badge.connected': 'Conectado',
+  'badge.disconnected': 'Sin conectar',
+  'badge.connecting': 'Conectando',
+  'activation.title': 'Conectar Copera CLI',
+  'activation.body': 'El plugin Copera CLI está activado. Conéctalo para usar tu espacio de trabajo de Copera en las conversaciones.',
+  'notice.connected': 'Copera CLI conectado',
+}
+
+/** French dictionary. */
+export const fr: Record<CoperaTextKey, string> = {
+  'section.title': 'Compte Copera CLI',
+  'status.checking': 'Vérification de la connexion',
+  'status.disconnected': 'Non connecté',
+  'status.connected': 'Connecté',
+  'step.authorizing': 'En attente d\'un jeton enregistré',
+  'step.connecting': 'Connexion en cours',
+  'detail.signed-out': 'Connectez Copera CLI pour que l\'agent puisse utiliser vos documents, Designs, Drive, tableaux, canaux, agenda et boîte de réception Copera.',
+  'detail.connected': 'L\'agent peut utiliser Copera dans les conversations.',
+  'detail.authorizing': 'Créez un jeton sur la page Copera, puis exécutez "{program}" auth login --token dans un terminal et collez-le. Cette section se met à jour une fois le jeton enregistré.',
+  hint: 'Le jeton est partagé avec la commande copera de votre terminal.',
+  failed: 'Aucun jeton n\'a été enregistré. Réessayez.',
+  'action.connect': 'Connecter Copera CLI',
+  'action.open': 'Ouvrir la page Copera',
+  'action.cancel': 'Annuler',
+  'action.check': 'Vérifier à nouveau',
+  'badge.connected': 'Connecté',
+  'badge.disconnected': 'Non connecté',
+  'badge.connecting': 'Connexion',
+  'activation.title': 'Connecter Copera CLI',
+  'activation.body': 'Le plugin Copera CLI est activé. Connectez-le pour utiliser votre espace de travail Copera dans les conversations.',
+  'notice.connected': 'Copera CLI connecté',
+}
+
+/** German dictionary. */
+export const de: Record<CoperaTextKey, string> = {
+  'section.title': 'Copera-CLI-Konto',
+  'status.checking': 'Verbindung wird geprüft',
+  'status.disconnected': 'Nicht verbunden',
+  'status.connected': 'Verbunden',
+  'step.authorizing': 'Warten auf ein gespeichertes Token',
+  'step.connecting': 'Verbindung wird hergestellt',
+  'detail.signed-out': 'Verbinde Copera CLI, damit der Agent mit deinen Copera-Dokumenten, Designs, Drive, Boards, Kanälen, Terminen und deinem Posteingang arbeiten kann.',
+  'detail.connected': 'Der Agent kann Copera in Unterhaltungen verwenden.',
+  'detail.authorizing': 'Erstelle auf der Copera-Seite ein Token, führe dann "{program}" auth login --token in einem Terminal aus und füge es dort ein. Dieser Bereich wird aktualisiert, sobald das Token gespeichert ist.',
+  hint: 'Das Token wird mit dem Befehl copera in deinem Terminal geteilt.',
+  failed: 'Es wurde kein Token gespeichert. Versuche es erneut.',
+  'action.connect': 'Copera CLI verbinden',
+  'action.open': 'Copera-Seite öffnen',
+  'action.cancel': 'Abbrechen',
+  'action.check': 'Erneut prüfen',
+  'badge.connected': 'Verbunden',
+  'badge.disconnected': 'Nicht verbunden',
+  'badge.connecting': 'Wird verbunden',
+  'activation.title': 'Copera CLI verbinden',
+  'activation.body': 'Das Copera-CLI-Plugin ist aktiv. Verbinde es, um deinen Copera-Arbeitsbereich in Unterhaltungen zu nutzen.',
+  'notice.connected': 'Copera CLI verbunden',
+}
+
+/** Russian dictionary. */
+export const ru: Record<CoperaTextKey, string> = {
+  'section.title': 'Аккаунт Copera CLI',
+  'status.checking': 'Проверка подключения',
+  'status.disconnected': 'Не подключено',
+  'status.connected': 'Подключено',
+  'step.authorizing': 'Ожидание сохранённого токена',
+  'step.connecting': 'Подключение',
+  'detail.signed-out': 'Подключите Copera CLI, чтобы агент мог работать с вашими документами, Designs, Диском, досками, каналами, календарём и входящими в Copera.',
+  'detail.connected': 'Агент может использовать Copera в разговорах.',
+  'detail.authorizing': 'Создайте токен на странице Copera, затем выполните в терминале "{program}" auth login --token и вставьте его. Этот раздел обновится, когда токен будет сохранён.',
+  hint: 'Токен общий с командой copera в вашем терминале.',
+  failed: 'Токен не был сохранён. Попробуйте ещё раз.',
+  'action.connect': 'Подключить Copera CLI',
+  'action.open': 'Открыть страницу Copera',
+  'action.cancel': 'Отмена',
+  'action.check': 'Проверить снова',
+  'badge.connected': 'Подключено',
+  'badge.disconnected': 'Не подключено',
+  'badge.connecting': 'Подключение',
+  'activation.title': 'Подключить Copera CLI',
+  'activation.body': 'Плагин Copera CLI включён. Подключите его, чтобы использовать рабочее пространство Copera в разговорах.',
+  'notice.connected': 'Copera CLI подключён',
+}
+
 /** Brazilian Portuguese dictionary. */
 export const pt: Record<CoperaTextKey, string> = {
   'section.title': 'Conta do Copera CLI',
@@ -53,5 +203,5 @@ export const pt: Record<CoperaTextKey, string> = {
   'notice.connected': 'Copera CLI conectado',
 }
 
-/** Dictionaries in the languages the Copera Code locale catalog offers. */
-export const dictionaries = { en, pt }
+/** Dictionaries in every shipped language. */
+export const dictionaries = { en, zh, ja, es, fr, de, ru, pt }

@@ -5492,6 +5492,31 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-web-fetch-http -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-web-search-copera -->
+<a id="deepseek-aidsh-web-search-copera"></a>
+
+## `@deepseek-ai/dsh-web-search-copera`
+
+- `inject`: `web`
+- `source`: [`packages/web/web-search-copera/src/index.ts:23`](../packages/web/web-search-copera/src/index.ts)
+
+```ts config-catalog
+/** Plugin config: the endpoint, limits, and `User-Agent` of the DuckDuckGo provider (all defaulted). */
+export interface Config {
+  /** HTTP(S) URL of the DuckDuckGo HTML results endpoint. */
+  endpoint?: string
+  /** Search timeout in milliseconds, within Node's timer range. */
+  timeoutMs?: number
+  /** Maximum sources returned per search. */
+  maxResults?: number
+  /** Maximum results-page size in bytes. */
+  maxResponseBytes?: number
+  /** `User-Agent` header; DuckDuckGo answers agents that do not start with `Mozilla/5.0` with its bot challenge. */
+  userAgent?: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-web-search-copera -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-web-search-deepseek -->
 <a id="deepseek-aidsh-web-search-deepseek"></a>
 
@@ -5708,6 +5733,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-client-ui-subagent` | — | [`packages/client/ui-subagent/src/index.ts`](../packages/client/ui-subagent/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-tool` | — | [`packages/client/ui-tool/src/index.ts`](../packages/client/ui-tool/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-user-questions` | — | [`packages/client/ui-user-questions/src/index.ts`](../packages/client/ui-user-questions/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-visuals-copera` | `systemPrompt` | [`packages/client/ui-visuals-copera/src/index.ts`](../packages/client/ui-visuals-copera/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-workflow-run` | — | [`packages/client/ui-workflow-run/src/index.ts`](../packages/client/ui-workflow-run/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-workspace` | — | [`packages/client/ui-workspace/src/index.ts`](../packages/client/ui-workspace/src/index.ts) |
 | `@deepseek-ai/dsh-command-compact` | `commands` · `compaction` | [`packages/compaction/command-compact/src/index.ts`](../packages/compaction/command-compact/src/index.ts) |

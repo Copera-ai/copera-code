@@ -10,7 +10,7 @@ import {
   DuckDuckGoSearchProvider,
   RATE_LIMITED_CODE,
   TIMEOUT_CODE,
-} from '@deepseek-ai/dsh-web-search-copera'
+} from '../src/provider.ts'
 import type { DuckDuckGoSearchSettings } from '@deepseek-ai/dsh-web-search-copera'
 
 type Handler = (req: IncomingMessage, body: string, res: ServerResponse) => void
@@ -97,7 +97,7 @@ describe('DuckDuckGoSearchProvider', () => {
     handler = (_req, _body, res) => { res.writeHead(status, { 'content-type': 'text/html' }); res.end(fixture(page)) }
     await expect(provider().search({ query: 'q' })).rejects.toThrow(expect.objectContaining({
       code: RATE_LIMITED_CODE,
-      message: expect.stringContaining('temporarily limiting searches'),
+      message: expect.stringContaining('temporarily limiting searches') as string,
     }))
   })
 
@@ -113,7 +113,7 @@ describe('DuckDuckGoSearchProvider', () => {
     handler = (_req, _body, res) => { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<html>maintenance</html>') }
     await expect(provider().search({ query: 'q' })).rejects.toThrow(expect.objectContaining({
       code: 'WEB_PROVIDER_ERROR',
-      message: expect.stringContaining('without recognizable search results'),
+      message: expect.stringContaining('without recognizable search results') as string,
     }))
   })
 
@@ -158,12 +158,13 @@ describe('DuckDuckGoSearchProvider', () => {
     await new Promise<void>(resolve => closed.close(() => { resolve() }))
     await expect(provider({ endpoint: `http://127.0.0.1:${port}/html/` }).search({ query: 'q' })).rejects.toThrow(expect.objectContaining({
       code: 'WEB_PROVIDER_ERROR',
-      message: expect.stringContaining('DuckDuckGo search failed: '),
+      message: expect.stringContaining('DuckDuckGo search failed: ') as string,
     }))
   })
 
   it('reports a transport failure without an error cause by its own text', async () => {
     let rejection: unknown = new Error('socket closed')
+    // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- a non-Error transport rejection is the scenario.
     vi.doMock('undici', () => ({ fetch: () => Promise.reject(rejection) }))
     try {
       await expect(provider().search({ query: 'q' })).rejects.toThrow(expect.objectContaining({

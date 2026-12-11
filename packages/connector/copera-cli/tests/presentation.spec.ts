@@ -1,6 +1,6 @@
 import type { ConnectorOperationId } from '@deepseek-ai/dsh-client-ui-connector-account/types'
 import { describe, expect, it } from 'vitest'
-import { dictionaries, en, pt, type CoperaTextKey } from '../src/locales.ts'
+import { dictionaries, en, type CoperaTextKey } from '../src/locales.ts'
 import { copy, operations, presentWith } from '../src/presentation.ts'
 import type { CoperaState } from '../src/types.ts'
 
@@ -13,9 +13,9 @@ const present = presentWith('/Applications/Copera Code.app/Contents/Resources/ru
 const view = (state: CoperaState): ReturnType<typeof present> => present(state, text)
 
 describe('Copera CLI section', () => {
-  it('has English and Portuguese text for every key', () => {
-    expect(Object.keys(pt).sort()).toEqual(Object.keys(en).sort())
-    expect(dictionaries).toEqual({ en, pt })
+  it('has text in every shipped language for every key', () => {
+    expect(Object.keys(dictionaries)).toEqual(['en', 'zh', 'ja', 'es', 'fr', 'de', 'ru', 'pt'])
+    for (const dictionary of Object.values(dictionaries)) expect(Object.keys(dictionary).sort()).toEqual(Object.keys(en).sort())
   })
 
   it('lists check and connect, and its fixed text', () => {
