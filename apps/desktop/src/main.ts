@@ -80,6 +80,9 @@ import { applyDesktopProductEnvironment, applyHostProductEnvironment } from './p
 let productEnvironmentFailure: Error | undefined
 try { applyDesktopProductEnvironment(process.env, homedir()) }
 catch (error) { productEnvironmentFailure = error instanceof Error ? error : new Error(String(error)) }
+// COPERA: the Host's copera-cli row runs the `copera` CLI that prepare-runtime ships outside the asar; an unpackaged
+// launch keeps an inherited value or falls back to `copera` on PATH.
+if (app.isPackaged) process.env.DSH_COPERA_CLI_DIR = join(process.resourcesPath, 'runtime', 'copera-cli')
 /** Data home resolved above; the login-shell merge cannot move it after Desktop paths are resolved. */
 const productDataHome = process.env.DSH_HOME ?? join(homedir(), productIdentity.homeDirName)
 

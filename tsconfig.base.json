@@ -500,6 +500,7 @@
       "@deepseek-ai/dsh-config-editor": ["./packages/boot/config-editor/src"],
       "@deepseek-ai/dsh-copera-account": ["./packages/account/copera-account/src"],
       "@deepseek-ai/dsh-copera-app": ["./packages/bundle/copera-app/src"],
+      "@deepseek-ai/dsh-copera-cli": ["./packages/connector/copera-cli/src"],
       "@deepseek-ai/dsh-copera-launch": ["./packages/util/copera-launch/src"],
       "@deepseek-ai/dsh-credentials": ["./packages/credentials/credentials/src"],
       "@deepseek-ai/dsh-credentials-local": ["./packages/credentials/credentials-local/src"],

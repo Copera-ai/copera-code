@@ -984,6 +984,25 @@ export interface ToolResultPruneConfig {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-compaction-tool-result-pruner -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-copera-cli -->
+<a id="deepseek-aidsh-copera-cli"></a>
+
+## `@deepseek-ai/dsh-copera-cli`
+
+- `inject`: `cliAccounts` · `skills`
+- `source`: [`packages/connector/copera-cli/src/index.ts:29`](../packages/connector/copera-cli/src/index.ts)
+
+```ts config-catalog
+/** Where the CLI is and where its tokens are created. */
+export interface Config {
+  /** Absolute directory holding the `copera` executable; when absent, the first `copera` on the Host `PATH`. */
+  binDir?: string
+  /** HTTPS page where the person creates a token for the CLI. */
+  tokenPage: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-copera-cli -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-cordis-host-runner -->
 <a id="deepseek-aidsh-cordis-host-runner"></a>
 

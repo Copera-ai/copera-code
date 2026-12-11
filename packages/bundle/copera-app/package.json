@@ -51,6 +51,7 @@
     "@deepseek-ai/dsh-client-ui-brand-copera": "workspace:*",
     "@deepseek-ai/dsh-client-ui-copera-account": "workspace:*",
     "@deepseek-ai/dsh-copera-account": "workspace:*",
+    "@deepseek-ai/dsh-copera-cli": "workspace:*",
     "@deepseek-ai/dsh-llm-copera": "workspace:*",
     "@deepseek-ai/dsh-web-search-copera": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~"
@@ -62,10 +63,14 @@
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/cordis-plugin-loader": "workspace:~",
     "@deepseek-ai/dsh-app-boot": "workspace:*",
+    "@deepseek-ai/dsh-cli-account": "workspace:*",
     "@deepseek-ai/dsh-cmdline": "workspace:*",
     "@deepseek-ai/dsh-credentials-local": "workspace:*",
     "@deepseek-ai/dsh-llm": "workspace:*",
     "@deepseek-ai/dsh-official-bundles": "workspace:*",
+    "@deepseek-ai/dsh-session-projection": "workspace:*",
+    "@deepseek-ai/dsh-skill": "workspace:*",
+    "@deepseek-ai/dsh-system-prompt": "workspace:*",
     "@deepseek-ai/dsh-web": "workspace:*"
   }
 }

@@ -1,0 +1,94 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/connector/copera-cli/README.md
+/:
+  en: 09a06132283986e0
+  zh: ab298be726979830
+/deepseek-ai-dsh-copera-cli:
+  en: 49cf633a497c6fbc
+  zh: 58f63ef2917291fd
+/deepseek-ai-dsh-copera-cli/summary:
+  en: f21ed76057bfaf1d
+  zh: 2e4761a8d7980da4
+/deepseek-ai-dsh-copera-cli/table-of-contents:
+  en: b563e4ec4727d0de
+  zh: 44ebe7ceeda3dff6
+/deepseek-ai-dsh-copera-cli/use-this-package:
+  en: bbff250eba0f1b89
+  zh: 0a618f05cc88ee2b
+/deepseek-ai-dsh-copera-cli/use-this-package/where-it-runs:
+  en: 58768d666e5057df
+  zh: c6a7e8b2ef3cadac
+/deepseek-ai-dsh-copera-cli/use-this-package/what-you-get:
+  en: 7c2ab7dc98230f84
+  zh: 8024023a7d87c5de
+/deepseek-ai-dsh-copera-cli/use-this-package/sign-in:
+  en: 75660a1a1a7e8464
+  zh: 7ec66f75e131cce0
+/deepseek-ai-dsh-copera-cli/use-this-package/account-operations:
+  en: cceb824dddb30644
+  zh: 75729f52728b8d37
+/deepseek-ai-dsh-copera-cli/use-this-package/configure:
+  en: c03d59e5c8ec98fb
+  zh: 48dde5abb868f314
+/deepseek-ai-dsh-copera-cli/use-this-package/ship-the-cli:
+  en: dc954a21730c3390
+  zh: 74f91775291e7d9d
+/deepseek-ai-dsh-copera-cli/understand-the-implementation:
+  en: f799de70a2a8fb65
+  zh: 6885445d40610009
+/deepseek-ai-dsh-copera-cli/further-exploration:
+  en: 16d0e18387ce36f8
+  zh: d144678187abcab1
+/deepseek-ai-dsh-copera-cli/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-copera-cli/model-experience/skill-catalog-entry:
+  en: a861712b6b65f49a
+  zh: e99e8d5639c268d9
+/deepseek-ai-dsh-copera-cli/model-experience/skill-catalog-entry/what-the-model-sees:
+  en: faf970cbc8ceb2b1
+  zh: 66c19005b8451092
+/deepseek-ai-dsh-copera-cli/model-experience/skill-catalog-entry/what-the-model-sees/catalog-description:
+  en: 8ff7f9b51a85c5b5
+  zh: 55e58973015e27f7
+/deepseek-ai-dsh-copera-cli/model-experience/skill-catalog-entry/token-effect:
+  en: 599a843e7802bed9
+  zh: ba6163704488f002
+/deepseek-ai-dsh-copera-cli/model-experience/skill-catalog-entry/kv-cache-effect:
+  en: b5e83bf2e5801cbc
+  zh: bd0ed43ff881f387
+/deepseek-ai-dsh-copera-cli/model-experience/loaded-skill-body:
+  en: 8955ac196848e69f
+  zh: 698bcd0773a8f094
+/deepseek-ai-dsh-copera-cli/model-experience/loaded-skill-body/what-the-model-sees:
+  en: f1482088c693d152
+  zh: fd775acb4e51fbbc
+/deepseek-ai-dsh-copera-cli/model-experience/loaded-skill-body/token-effect:
+  en: 2d15fa34cbb2e905
+  zh: c3c80f79f614db25
+/deepseek-ai-dsh-copera-cli/model-experience/loaded-skill-body/kv-cache-effect:
+  en: 1f6b842a95e14ce4
+  zh: d46944bd84ff3019
+/deepseek-ai-dsh-copera-cli/model-experience/cli-path:
+  en: b5fed52af6c0d771
+  zh: 25b7aa5297583030
+/deepseek-ai-dsh-copera-cli/model-experience/cli-path/what-the-model-sees:
+  en: e6feb36cf603f860
+  zh: 0c546dc0d256eb0f
+/deepseek-ai-dsh-copera-cli/model-experience/cli-path/what-the-model-sees/runtime-context-entry:
+  en: c91314832f78f460
+  zh: aac156ea0b5b816a
+/deepseek-ai-dsh-copera-cli/model-experience/cli-path/what-the-model-sees/runtime-context-entry-on-windows:
+  en: 54f899bbaf7ed198
+  zh: 31256473a192427b
+/deepseek-ai-dsh-copera-cli/model-experience/cli-path/token-effect:
+  en: 2952585b710ffd05
+  zh: 7add6a8bf7034eee
+/deepseek-ai-dsh-copera-cli/model-experience/cli-path/kv-cache-effect:
+  en: 67398dd4e4b02db9
+  zh: 55292b544f38df44
+/deepseek-ai-dsh-copera-cli/known-limitations-and-deferred-work:
+  en: e3e81e2817d8edfc
+  zh: b8e35c5e84cc16e2

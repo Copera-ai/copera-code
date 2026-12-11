@@ -3,7 +3,8 @@
 # operation inside a preset's `config.plugins`, so this file copies the shipped
 # declaration and changes only the Copera Code persona and the summarization
 # route of `compaction-basic`. It has no `tool-web` or `tool-plugin-manager`
-# row to change.
+# row to change, and no Copera workspace suffix: `complete: true` makes the
+# prefix the whole system prompt.
 # `tests/patch-ids.spec.ts` fails when the shipped declaration changes.
 - id: preset-minimal
   name: '@deepseek-ai/dsh-agent-preset'

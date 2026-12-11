@@ -8,6 +8,7 @@ import { parseArgs } from 'node:util'
 import { downloadArtifact } from '@electron/get'
 import extractZip from 'extract-zip'
 import { readPrimaryRuntime } from '../../../packages/skill/tool-workspace-dependencies/src/index.ts'
+import { coperaCliAsset, prepareCoperaCli } from '../../../scripts/copera/copera-cli.ts' // COPERA: bundled copera CLI.
 import { desktopTargetPlatform, resolveDesktopBuildTarget, resolveDesktopTargetBuildPaths } from './desktop-build-paths.mjs'
 import { packagingStep } from './packaging-step.mjs'
 import { preparePrimaryRuntime } from './prepare-primary-runtime.ts'
@@ -58,6 +59,11 @@ async function main(): Promise<void> {
   const { pnpm } = await readPrimaryRuntime(join(RUNTIME_ROOT, 'primary-runtime'))
   if (pnpm === undefined) throw new Error('desktop runtime: primary-runtime manifest has no pnpm version')
   await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'prepare:cli', async () => { prepareCli() })
+  // COPERA: the pinned `copera` CLI for the target, in `runtime/copera-cli` outside the asar; the main process gives
+  // the Host its directory as DSH_COPERA_CLI_DIR.
+  await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'prepare:copera-cli', () => prepareCoperaCli(target, coperaCliAsset(target), {
+    output: join(RUNTIME_ROOT, 'copera-cli'), cache: join(BUILD_PATHS.downloads, 'copera-cli'),
+  }))
   writeFileSync(join(RUNTIME_ROOT, 'versions.json'), `${JSON.stringify({
     schemaVersion: 1,
     node: nodeVersion,

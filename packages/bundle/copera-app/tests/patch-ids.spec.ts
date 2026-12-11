@@ -113,6 +113,8 @@ const DEEPSEEK_ENDPOINT_PACKAGES = [
 ]
 
 const PERSONA = 'You are Copera Code, a coding agent by Copera.'
+/** The always-on persona suffix that points the model at the Copera workspace and the `copera` skill. */
+const COPERA_SUFFIX = "Copera Code is part of Copera. The person's Copera workspace (documents, Designs, Drive, boards and rows, channels, agenda, inbox, and meeting notes) is available through the `copera` CLI at the path runtime context gives; load the `copera` skill before using it. When the person wants something to keep, share, or show others, such as a report, plan, notes, page, deck, or dashboard, prefer creating it in Copera and give them its link. Keep code and repository work in local files."
 /** The model-facing `plugin_manager` tool, which installs bundles into the profile. */
 const PLUGIN_MANAGER_TOOLS = '@deepseek-ai/dsh-plugin-manager/tools'
 const SUMMARY_ROUTE = { summarizationProvider: 'copera', summarizationModel: 'shikai-ultra-fast' }
@@ -243,8 +245,13 @@ describe('dsh-copera-app bundle', () => {
 
   // Loader patches replace a preset row's whole config, so the bundle restates each shipped preset. This
   // comparison fails whenever dsh-web-app changes a preset, which forces the restatement to be refreshed. The
-  // allowed differences are exactly: the persona prefix, the compaction summary route,
-  // no `dsh-doc` skill directory on skill-filesystem, and no `tool-plugin-manager` row.
+  // allowed differences are exactly: the persona prefix, the Copera workspace persona suffix (except where the
+  // prefix is the complete prompt), the compaction summary route, no `dsh-doc` skill directory on skill-filesystem,
+  // and no `tool-plugin-manager` row.
+  it('keeps the Copera workspace suffix within 120 words', () => {
+    expect(COPERA_SUFFIX.split(/\s+/u).length).toBeLessThanOrEqual(120)
+  })
+
   it.each(['standard', 'ptc', 'minimal'])('restates the shipped %s preset with only the Copera changes', (id) => {
     const upstream = patchFile('@deepseek-ai/dsh-web-app', `presets/${id}.patch.yml`)
       .flatMap(patch => patch.insert ?? []).find(row => row.id === `preset-${id}`)
@@ -253,7 +260,7 @@ describe('dsh-copera-app bundle', () => {
     expected.plugins = expected.plugins.filter(row => row.name !== PLUGIN_MANAGER_TOOLS)
     for (const row of allRows(expected.plugins)) {
       const config = (row.config ?? {}) as Record<string, unknown>
-      if (row.id === 'persona') row.config = { ...config, prefix: PERSONA }
+      if (row.id === 'persona') row.config = { ...config, prefix: PERSONA, ...config.complete === true ? {} : { suffix: COPERA_SUFFIX } }
       if (row.id === 'compaction-basic') row.config = { ...config, ...SUMMARY_ROUTE }
       const skillDirs = config.customSkillDirs
       if (row.id === 'skill-filesystem' && Array.isArray(skillDirs)) {
