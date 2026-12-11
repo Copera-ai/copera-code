@@ -39,6 +39,8 @@ The Web application without these rows: OTel session telemetry and its exporter,
 
 The bundle adds two rows: [`copera-account`](../../account/copera-account/README.md), which owns the Copera sign-in and provides `coperaTokens`, and [`llm-copera`](../../llm/llm-copera/README.md), which registers the `copera` route with the models `shikai` and `shikai-ultra-fast`. Without a stored sign-in or `DSH_COPERA_TOKEN`, a model request fails with an `AUTH` error before any network request. Both rows read `DSH_COPERA_API_ORIGIN` from the launching process (default `https://api.copera.ai`). `deepseek-account` stays off because both account services would listen on `/oauth/callback`.
 
+A third row, [`web-search-copera`](../../web/web-search-copera/README.md), registers the keyless `duckduckgo` search provider, and the `web` row pins it with `searchProvider: duckduckgo`, so `web_search` works without an account. Its requests send `User-Agent: Mozilla/5.0 copera-code/<version>`, because DuckDuckGo answers agents without the `Mozilla/5.0` prefix with its bot challenge.
+
 ### Product lock
 
 The bundle inserts the `copera-product-lock` guard and makes the required `webserver` row inject its `coperaProductLock` service. After every patch layer has composed the tree (bundles, the profile `cordis.patch.yml`, the data-home `cordis.patch.yml`, and `--patch` overlays), the guard fails startup with a message naming each violation when a locked row is enabled, a locked package is mounted under another row id, a model route other than `copera` is registered, or the profile's bundle list does not include this bundle. A data-home patch that disables the guard leaves the Web server waiting for its service, so startup fails too. After startup, a newly registered model route or a reloaded profile that breaks the lock withdraws the service, which stops the Web server, and requests exit with code 1.
@@ -58,7 +60,7 @@ The bundle inserts the `copera-product-lock` guard and makes the required `webse
 | [`src/index.ts`](src/index.ts) | The `copera-product-lock` guard plugin |
 | [`src/product-lock.ts`](src/product-lock.ts) | The locked row ids and the lock check shared by the guard and the specs |
 
-A patch replaces a row's whole `config`, so each override restates every key of the row it replaces. A preset row keeps its plugins inside `config.plugins`, and the Loader has no patch operation inside that list, so the three preset files copy the `dsh-web-app` declarations and change only the persona, the `compaction-basic` summarization route, and `tool-web` search, drop the `dsh-doc` skill directory, and drop the `tool-plugin-manager` row. [`tests/patch-ids.spec.ts`](tests/patch-ids.spec.ts) fails when a targeted row id is missing, when the patch does not disable exactly the locked rows, when an enabled row of the composed profile names a DeepSeek endpoint or endpoint package or mounts the `plugin_manager` tool, when a shipped preset declaration changes, and when the enabled rows of the `copera` or Desktop composition or the preset ids differ from the reviewed snapshots in `tests/expected/`. [`tests/product-lock.spec.ts`](tests/product-lock.spec.ts) composes the profile with app-boot's profile reader and boots the guard through the Loader and the startup audit. [`tests/wiring.spec.ts`](tests/wiring.spec.ts) boots the profile's `llm`, `credentials`, `copera-account`, and `llm-copera` rows through the Loader against a local fake Copera API and checks the token refresh, the 401 replay, and the signed-out `AUTH` failure.
+A patch replaces a row's whole `config`, so each override restates every key of the row it replaces. A preset row keeps its plugins inside `config.plugins`, and the Loader has no patch operation inside that list, so the three preset files copy the `dsh-web-app` declarations and change only the persona and the `compaction-basic` summarization route, drop the `dsh-doc` skill directory, and drop the `tool-plugin-manager` row. [`tests/patch-ids.spec.ts`](tests/patch-ids.spec.ts) fails when a targeted row id is missing, when the patch does not disable exactly the locked rows, when an enabled row of the composed profile names a DeepSeek endpoint or endpoint package or mounts the `plugin_manager` tool, when a shipped preset declaration changes, and when the enabled rows of the `copera` or Desktop composition or the preset ids differ from the reviewed snapshots in `tests/expected/`. [`tests/product-lock.spec.ts`](tests/product-lock.spec.ts) composes the profile with app-boot's profile reader and boots the guard through the Loader and the startup audit. [`tests/wiring.spec.ts`](tests/wiring.spec.ts) boots the profile's `llm`, `credentials`, `copera-account`, and `llm-copera` rows through the Loader against a local fake Copera API and checks the token refresh, the 401 replay, and the signed-out `AUTH` failure; it also boots the `web` and `web-search-copera` rows against a local fake search endpoint and checks the provider selection and the `User-Agent`.
 
 </details>
 
@@ -90,15 +92,15 @@ One short fixed sentence replaces the upstream persona, which named the model; t
 
 Stable for a fixed profile and preset because the persona text has no template values. Changing it invalidates cached prefixes once.
 
-### Web search tool removed
+### Web search through DuckDuckGo
 
 #### What the model sees
 
-The Standard and PTC presets register `web_fetch` without `web_search`.
+The Standard and PTC presets register `web_search` and `web_fetch`; `web_search` results come from DuckDuckGo as titled links with short snippets, as the [`web-search-copera` Model Experience](../../web/web-search-copera/README.md#model-experience) describes.
 
 #### Token effect
 
-The tool catalog loses the `web_search` schema.
+The tool catalog includes the `web_search` schema, and each search adds its source list to the tool result.
 
 #### KV Cache effect
 

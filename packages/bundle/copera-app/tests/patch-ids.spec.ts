@@ -228,10 +228,23 @@ describe('dsh-copera-app bundle', () => {
     expect(config('locale')).toEqual({ languages: ['en', 'pt'], labels: { pt: 'Português (Brasil)' } })
   })
 
+  it('serves web search through the enabled DuckDuckGo provider with a Mozilla-prefixed product agent', () => {
+    const rows = compose(PROFILE_TEMPLATES.copera!.bundles)
+    expect(rows.find(row => row.id === 'web')?.config).toEqual({ fetchProvider: 'http', searchProvider: 'duckduckgo' })
+    const search = rows.find(row => row.id === 'web-search-copera')
+    expect(search?.name).toBe('@deepseek-ai/dsh-web-search-copera')
+    expect(search?.disabled).toBeUndefined()
+    const userAgent = (search?.config as { userAgent: { __jsExpr: string } }).userAgent.__jsExpr
+    // oxlint-disable-next-line typescript/no-implied-eval -- evaluates the bundle's own `!!js` expression as the Loader does.
+    const render = new Function('process', `return (${userAgent})`) as (proc: object) => string
+    expect(render({ env: { DSH_COPERA_PRODUCT_VERSION: '0.1.0' } })).toBe('Mozilla/5.0 copera-code/0.1.0')
+    expect(render({ env: {} })).toBe('Mozilla/5.0 copera-code/unknown')
+  })
+
   // Loader patches replace a preset row's whole config, so the bundle restates each shipped preset. This
   // comparison fails whenever dsh-web-app changes a preset, which forces the restatement to be refreshed. The
-  // allowed differences are exactly: the persona prefix, `search: false` on tool-web, the compaction summary
-  // route, no `dsh-doc` skill directory on skill-filesystem, and no `tool-plugin-manager` row.
+  // allowed differences are exactly: the persona prefix, the compaction summary route,
+  // no `dsh-doc` skill directory on skill-filesystem, and no `tool-plugin-manager` row.
   it.each(['standard', 'ptc', 'minimal'])('restates the shipped %s preset with only the Copera changes', (id) => {
     const upstream = patchFile('@deepseek-ai/dsh-web-app', `presets/${id}.patch.yml`)
       .flatMap(patch => patch.insert ?? []).find(row => row.id === `preset-${id}`)
@@ -241,7 +254,6 @@ describe('dsh-copera-app bundle', () => {
     for (const row of allRows(expected.plugins)) {
       const config = (row.config ?? {}) as Record<string, unknown>
       if (row.id === 'persona') row.config = { ...config, prefix: PERSONA }
-      if (row.id === 'tool-web') row.config = { ...config, search: false }
       if (row.id === 'compaction-basic') row.config = { ...config, ...SUMMARY_ROUTE }
       const skillDirs = config.customSkillDirs
       if (row.id === 'skill-filesystem' && Array.isArray(skillDirs)) {
@@ -259,8 +271,6 @@ describe('dsh-copera-app bundle', () => {
     const plugins = allRows((composed!.config as PresetConfig).plugins)
     expect(plugins.find(row => row.id === 'persona')?.config).toMatchObject({ prefix: PERSONA })
     expect(plugins.find(row => row.id === 'compaction-basic')?.config).toEqual(SUMMARY_ROUTE)
-    const toolWeb = plugins.find(row => row.id === 'tool-web')
-    if (toolWeb !== undefined) expect(toolWeb.config).toMatchObject({ search: false })
     expect(plugins.filter(row => row.name === PLUGIN_MANAGER_TOOLS)).toEqual([])
     expect(strings(composed?.config).filter(value => value.endsWith(DSH_DOC_SKILLS))).toEqual([])
   })

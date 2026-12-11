@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/web/web-search-copera/README.md
+/:
+  en: 9b76c97fbc66ef5e
+  zh: 1fe8f788b3b4dab6
+/deepseek-ai-dsh-web-search-copera:
+  en: 4063fa6319a384d8
+  zh: 88210f17d5895084
+/deepseek-ai-dsh-web-search-copera/summary:
+  en: f7d51d9a4fb8235c
+  zh: 2616d3bbc1b01218
+/deepseek-ai-dsh-web-search-copera/table-of-contents:
+  en: 23386452a66b2fbd
+  zh: 9a71b7a52fe624ac
+/deepseek-ai-dsh-web-search-copera/use-this-package:
+  en: 838f46671f69b2d9
+  zh: f70c02910d6e1045
+/deepseek-ai-dsh-web-search-copera/understand-the-implementation:
+  en: fcf3a5f2780b3c1d
+  zh: e94eeb310d3795bd
+/deepseek-ai-dsh-web-search-copera/further-exploration:
+  en: ab9dccbb6db63c46
+  zh: db204b7461e0899d
+/deepseek-ai-dsh-web-search-copera/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-web-search-copera/model-experience/search-results:
+  en: b0a2901ec83f8a89
+  zh: ca79357c6191e253
+/deepseek-ai-dsh-web-search-copera/model-experience/search-results/what-the-model-sees:
+  en: bea3ac57a3d1cbab
+  zh: 5b6155301c0a6efe
+/deepseek-ai-dsh-web-search-copera/model-experience/search-results/token-effect:
+  en: dfc646641dc1ce5d
+  zh: 7bf5b3abd4cf58bc
+/deepseek-ai-dsh-web-search-copera/model-experience/search-results/kv-cache-effect:
+  en: 9e2bae5bb0a6c309
+  zh: 37f7c4163e341995
+/deepseek-ai-dsh-web-search-copera/known-limitations-and-deferred-work:
+  en: 6868bbfea0876725
+  zh: 74a8eb8bfb90f6ff
+/deepseek-ai-dsh-web-search-copera/known-limitations-and-deferred-work/dev-note:
+  en: d298a0cc17c1a3b2
+  zh: 98f2bb2c2eb665eb

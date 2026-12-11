@@ -219,6 +219,7 @@
   "pty @deepseek-ai/dsh-terminal",
   "terminal-bash @deepseek-ai/dsh-terminal-bash",
   "persistent-bash @deepseek-ai/dsh-tool-bash-persistent",
+  "web-search-copera @deepseek-ai/dsh-web-search-copera",
   "copera-product-lock @deepseek-ai/dsh-copera-app",
   "copera-account @deepseek-ai/dsh-copera-account",
   "llm-copera @deepseek-ai/dsh-llm-copera",
