@@ -10,7 +10,7 @@ Check before an upstream merge: `git diff --stat "$BASE" -- . ':!packages/bundle
 - `THIRD_PARTY_NOTICES.md` — regenerated with the Fonts section (Inter, OFL-1.1) by `pnpm run gen-third-party-notices` (generator output, no marker).
 - `BRAND_GUIDELINES.md`, `BRAND_GUIDELINES.zh.md`, `BRAND_GUIDELINES.i18n.yaml` — appends a `## Copera Code fork` section; the upstream text and its recorded hash are unchanged — states how the fork's brand relates to the upstream guidelines.
 - `package.json` — `copera-code` script running `scripts/copera/dev-launch.mjs` (strict JSON, no marker) — runs the product launcher from source.
-- `tsconfig.host.json` — project references for `packages/bundle/copera-app`, `packages/account/copera-account`, `packages/llm/llm-copera`, and `packages/util/copera-launch` — every package registers in exactly one compiler aggregate, and the Typert generator analyzes only aggregate members.
+- `tsconfig.host.json` — project references for `packages/bundle/copera-app`, `packages/account/copera-account`, `packages/llm/llm-copera`, `packages/util/copera-launch`, and `packages/connector/copera-cli` — every package registers in exactly one compiler aggregate, and the Typert generator analyzes only aggregate members.
 - `tsconfig.client.json` — references to `packages/client/ui-brand-copera` and `packages/client/ui-copera-account` (`// COPERA:`) — same reason for the client packages.
 - `tsconfig.base.json` — hand-written aliases outside the generated region: `@deepseek-ai/dsh-copera-account/types` (the generated `lib/typert.remote-client.d.ts` imports it), `@deepseek-ai/dsh-client-ui-brand-copera`, `@deepseek-ai/dsh-client-ui-copera-account` and its `/client` subpath (`// COPERA:`; `gen-tsconfig-paths` does not write `dsh-client-*` aliases).
 
@@ -44,6 +44,7 @@ Check before an upstream merge: `git diff --stat "$BASE" -- . ':!packages/bundle
 - `apps/desktop/scripts/package-target.ts` — `DESKTOP_CLIENT_BUILD_PROFILE = 'copera'`: the build runs `--profile copera` and both packing commands receive `--client-profile copera`; no release record with updates off; `.app` and DMG names from identity — every packaging stage expects the same Copera client build profile, updates off, identity.
 - `apps/desktop/scripts/pack-local-packages.ts` — `--client-profile local|copera` (default `local`), `parseLocalPackArguments`, `verifyLocalPackBuild`, entry guard — the unsigned pack checks the build record against the profile the Desktop build wrote.
 - `apps/desktop/scripts/prepare-runtime.ts` — prepares only `runtime/bin`, no `runtime/cli` (the `dsh` launchers, the command-link helper, the command manager) — the upstream CLI does not ship inside Copera Code.
+- `apps/desktop/scripts/prepare-runtime.ts` — stage `prepare:copera-cli` downloads, verifies, and extracts the pinned `copera` CLI into `runtime/copera-cli` through `scripts/copera/copera-cli.ts` (`// COPERA:`) — the `copera-cli` plugin runs the CLI Desktop ships.
 - `apps/desktop/scripts/smoke-runtime.ts` — the smoke plugin injects no `pluginManager` and the Host-side bundle installation check is dropped — the Copera profile mounts no Plugin Manager.
 - `apps/desktop/scripts/dev.ts` — passes the development home as `COPERA_CODE_HOME` — the main process discards an inherited `DSH_HOME`.
 - `apps/desktop/scripts/electron-builder-config.mjs` — `COPERA_LEGAL_RESOURCES` (LICENSE, THIRD_PARTY_NOTICES.md, OFL-Inter.txt) in `extraResources` — licence files ship in the desktop package.
@@ -65,6 +66,7 @@ Check before an upstream merge: `git diff --stat "$BASE" -- . ':!packages/bundle
 - `apps/desktop/installer/assets/brand.png`, `brand-dark.png`, `brand-2x.png`, `brand-dark-2x.png`, `uninstaller-sidebar.png` — Copera Code artwork (binary) — installer branding.
 - `apps/desktop/resources/icon.png`, `icon.svg`, `icon-macos.png`, `icon-macos.svg`, `icon-windows.png`, `icon-windows.svg`, `tray-windows.ico` — Copera Code artwork (binary/SVG): the Copera symbol with a terminal prompt in place of its star, on a midnight tile; the ICO packs bitmaps rendered from `icon-windows.svg` with `packIco` from `scripts/render-tray-icon.ts`, whose own renderer needs the upstream `tray-glyph` group — application icons.
 - `apps/desktop/src/main.ts` — product environment mapping at module top, reported in `main()`; the login-shell environment passes through `applyHostProductEnvironment`; the Host receives `DSH_COPERA_PRODUCT_VERSION`; `updatesEnabled` from the manifest gates the update menu, automatic checks, and `updatesOpen`; terminal command item removed; About name and URL scheme from identity — environment mapping, updates off, no terminal command in v1, identity.
+- `apps/desktop/src/main.ts` — a packaged launch sets `DSH_COPERA_CLI_DIR` to `<resources>/runtime/copera-cli` (`// COPERA:`) — the `copera-cli` row of `dsh-copera-app` reads its `binDir` from it.
 - `apps/desktop/src/project-manager.ts` — `desktopProfileTemplate` throws without `PROFILE_TEMPLATES.copera`; runtime pnpm overrides `dsh-cua-bundle`/`dsh-cua-mcp` → `-` — Copera profile, no Computer Use.
 - `apps/desktop/src/core-package-set.ts` — `DESKTOP_OMITTED_PACKAGES`, `DESKTOP_REMOVED_DEPENDENCIES` — no Computer Use.
 - `apps/desktop/src/welcome-api.ts` — `needsWelcome` returns `false` — the native DeepSeek welcome is never shown.
@@ -98,6 +100,7 @@ Check before an upstream merge: `git diff --stat "$BASE" -- . ':!packages/bundle
 
 - `packages/util/official-bundles/src/bundles.ts` — adds `PROFILE_TEMPLATES.copera` (`dsh-base`, `dsh-web-app`, `dsh-copera-app`) (`// COPERA:`) — ships the `copera` profile that `dsh copera` starts.
 - `packages/util/official-bundles/tests/official-bundles.spec.ts` — expects the `copera` template — the spec pins the complete template map.
+- `scripts/check-workspace-constraints.ts` — `packageFileExtras` entry `@deepseek-ai/dsh-copera-cli: ['skills']` (`// COPERA:`) — the package publishes its `copera` skill directory.
 - `packages/llm/llm-pi-ai/src/adapter.ts` — optional `fetch` in `PiAiAdapterOptions`, passed through to pi-ai's `streamSimple` — llm-copera must see every HTTP attempt, including non-2xx responses and in-stream error events, which pi-ai's `onResponse` does not expose.
 - `packages/host/authentication-token/src/index.ts` — Config field `entryLabel` (default `dsh web`) labels the printed entry URL (`// COPERA:`) — the copera patch sets it so the startup line reads `Copera Code: http://…`.
 - `packages/host/authentication-token/tests/plugin.host.spec.ts` — passes `entryLabel`; one case for a configured label (`// COPERA:`) — covers the new field.
@@ -128,6 +131,7 @@ Check before an upstream merge: `git diff --stat "$BASE" -- . ':!packages/bundle
 - `packages/bundle/README.md`, `README.zh.md`, `README.i18n.yaml` — adds the `copera-app` row — same reason.
 - `packages/util/README.md`, `README.zh.md`, `README.i18n.yaml` — adds the `copera-launch` row — same reason.
 - `packages/client/README.md`, `README.zh.md`, `README.i18n.yaml` — adds the `ui-brand-copera` and `ui-copera-account` rows — same reason.
+- `packages/connector/README.md`, `README.zh.md`, `README.i18n.yaml` — adds the `copera-cli` row — same reason.
 - `docs/capability-seams.zh.md`, `docs/capability-seams.i18n.yaml` — the Chinese side mirrors the generated `coperaAccount`, `coperaTokens`, and `coperaProductLock` graph nodes and table rows, and the pairing record is re-recorded — the Chinese page is maintained by hand beside the generated English page.
 - `docs/copera/new-package-checklist.md` — moved to `copera/docs/new-package-checklist.md` — Markdown under `docs/` must ship as an English and Chinese pair; Copera notes live outside that tree.
 
@@ -135,10 +139,10 @@ Check before an upstream merge: `git diff --stat "$BASE" -- . ':!packages/bundle
 
 Regenerate these with the named command; never edit them by hand.
 
-- `tsconfig.base.json` (generated region) — `pnpm run gen-tsconfig-paths` writes the `@deepseek-ai/dsh-copera-app`, `-copera-account`, `-llm-copera`, and `-copera-launch` aliases.
-- `pnpm-lock.yaml` — `pnpm install` records the six Copera workspace packages, their dependencies, the CLI and Desktop dependencies, and the locale devDependency.
+- `tsconfig.base.json` (generated region) — `pnpm run gen-tsconfig-paths` writes the `@deepseek-ai/dsh-copera-app`, `-copera-account`, `-llm-copera`, and `-copera-launch` aliases, and `-copera-cli`.
+- `pnpm-lock.yaml` — `pnpm install` records the six Copera workspace packages, their dependencies, the CLI and Desktop dependencies, and the locale devDependency, and `@deepseek-ai/dsh-copera-cli`.
 - `docs/cli-help.md`, `docs/cli-help.zh.md`, `docs/cli-help.i18n.yaml` — `pnpm run gen-cli-help` adds the `dsh copera` page.
-- `docs/config-catalog.md`, `docs/config-catalog.zh.md` — `pnpm run gen-config-catalog` lists the Copera packages (including the `copera-product-lock` guard), the `locale` catalog fields, and `authentication-token`'s `entryLabel`.
+- `docs/config-catalog.md`, `docs/config-catalog.zh.md` — `pnpm run gen-config-catalog` lists the Copera packages (including the `copera-product-lock` guard), the `locale` catalog fields, and `authentication-token`'s `entryLabel`, and `copera-cli`'s `binDir` and `tokenPage`.
 - `docs/module-graph.md`, `docs/module-graph.zh.md` — `pnpm run gen-module-graph` adds the Copera nodes and their edges.
 - `packages/preset/agent-preset/skills/dsh-doc/references/packages.md` — `pnpm run gen-plugin-packages` lists the Copera packages.
 - `docs/subsystems/account.md`, `docs/subsystems/account.zh.md`, `docs/subsystems/boot.md`, `docs/subsystems/boot.zh.md`, `packages/extensions/tool-cordis/src/api-catalog.ts` — `pnpm run gen-cordis-catalog` adds the `ctx.coperaAccount`, `ctx.coperaTokens`, and `ctx.coperaProductLock` API entries.
@@ -147,4 +151,4 @@ Regenerate these with the named command; never edit them by hand.
 
 ## Refreshing the restated presets
 
-`packages/bundle/copera-app/presets/{standard,ptc,minimal}.patch.yml` copy the `dsh-web-app` preset declarations, because a Loader patch replaces a preset row's whole `config` and the Loader has no patch operation inside `config.plugins`. When `packages/bundle/copera-app/tests/patch-ids.spec.ts` reports a preset mismatch after an upstream sync, copy the new upstream declaration (drop the `- insert:` wrapper and four columns of indentation), then reapply the five Copera changes: the persona `prefix`, `summarizationProvider: copera` and `summarizationModel: shikai-ultra-fast` on `compaction-basic`, `search: false` on `tool-web` (Standard and PTC only), removal of the `dsh-doc` skill directory from `skill-filesystem` `customSkillDirs` (Standard and PTC only), and removal of the `tool-plugin-manager` row (Standard and PTC only).
+`packages/bundle/copera-app/presets/{standard,ptc,minimal}.patch.yml` copy the `dsh-web-app` preset declarations, because a Loader patch replaces a preset row's whole `config` and the Loader has no patch operation inside `config.plugins`. When `packages/bundle/copera-app/tests/patch-ids.spec.ts` reports a preset mismatch after an upstream sync, copy the new upstream declaration (drop the `- insert:` wrapper and four columns of indentation), then reapply the six Copera changes: the persona `prefix`, the Copera workspace persona `suffix` (Standard and PTC only), `summarizationProvider: copera` and `summarizationModel: shikai-ultra-fast` on `compaction-basic`, `search: false` on `tool-web` (Standard and PTC only), removal of the `dsh-doc` skill directory from `skill-filesystem` `customSkillDirs` (Standard and PTC only), and removal of the `tool-plugin-manager` row (Standard and PTC only).

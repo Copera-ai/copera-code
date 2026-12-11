@@ -216,3 +216,15 @@
     # menu over the coperaAccount Remote namespace of copera-account.
     - id: ui-copera-account
       name: '@deepseek-ai/dsh-client-ui-copera-account'
+
+# ── Copera workspace through the copera CLI ─────────────────────────────────
+
+# copera-cli tells the model the `copera` CLI's absolute path, registers the
+# `copera` skill, and checks the CLI's own token (`copera auth login`). Desktop
+# sets DSH_COPERA_CLI_DIR to the CLI it ships in `runtime/copera-cli`; without
+# it the row takes the first `copera` on PATH.
+- insert:
+    - id: copera-cli
+      name: '@deepseek-ai/dsh-copera-cli'
+      config:
+        binDir: !!js process.env.DSH_COPERA_CLI_DIR || undefined

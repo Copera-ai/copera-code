@@ -37,7 +37,7 @@ dsh copera --no-open
 
 不含以下条目的 Web 应用：OTel 会话遥测及其导出器、桌面产品遥测与分析、DeepSeek 会话日志与插件清单上报、DeepSeek LLM API 扩展、DeepSeek 账号与认证服务、DeepSeek 与 pi-ai 模型适配器、DeepSeek 网络搜索与 Web API 提供方、账号、通知、网络搜索与模型设置页面、官方品牌、harness 开发上下文、上游技能、插件管理器与插件页面、插件与个性化页面推荐及其操作卡片、消息与会话反馈、入口定制以及 Creator 预设。[`src/product-lock.ts`](src/product-lock.ts) 列出这些条目。默认模型为 `copera`/`shikai`；会话标题使用 `copera`/`shikai-ultra-fast`；Web 主题默认深色；agent 的网页抓取发送 `User-Agent: copera-code/<version> (+https://github.com/Copera-ai/copera-code)`；agent 预设没有 `plugin_manager` 工具，也没有 `dsh-doc` 技能。
 
-本组合包新增两个条目：[`copera-account`](../../account/copera-account/README.zh.md) 负责 Copera 登录并提供 `coperaTokens`；[`llm-copera`](../../llm/llm-copera/README.zh.md) 注册带有 `shikai` 与 `shikai-ultra-fast` 模型的 `copera` 路由。没有已存登录也没有 `DSH_COPERA_TOKEN` 时，模型请求在发出任何网络请求之前以 `AUTH` 错误失败。两个条目都从启动进程读取 `DSH_COPERA_API_ORIGIN`（默认 `https://api.copera.ai`）。`deepseek-account` 保持关闭，因为两个账号服务都会监听 `/oauth/callback`。
+本组合包新增三个条目：[`copera-account`](../../account/copera-account/README.zh.md) 负责 Copera 登录并提供 `coperaTokens`；[`llm-copera`](../../llm/llm-copera/README.zh.md) 注册带有 `shikai` 与 `shikai-ultra-fast` 模型的 `copera` 路由；[`copera-cli`](../../connector/copera-cli/README.zh.md) 向模型提供 `copera` CLI 及其 `copera` 技能。`copera-cli` 条目从 `DSH_COPERA_CLI_DIR` 读取 CLI 目录（打包后的桌面端将其设为随附的 CLI），否则使用 `PATH` 上的第一个 `copera`；CLI 自行保存其 token。没有已存登录也没有 `DSH_COPERA_TOKEN` 时，模型请求在发出任何网络请求之前以 `AUTH` 错误失败。两个条目都从启动进程读取 `DSH_COPERA_API_ORIGIN`（默认 `https://api.copera.ai`）。`deepseek-account` 保持关闭，因为两个账号服务都会监听 `/oauth/callback`。
 
 ### 产品锁
 
@@ -53,12 +53,12 @@ dsh copera --no-open
 
 | 文件 | 内容 |
 |---|---|
-| [`cordis.patch.yml`](cordis.patch.yml) | 对 base 与 Web 条目的 `disabled: true` patch 和整体 config 覆盖，以及 `copera-account` 与 `llm-copera` 的插入 |
+| [`cordis.patch.yml`](cordis.patch.yml) | 对 base 与 Web 条目的 `disabled: true` patch 和整体 config 覆盖，以及 `copera-account`、`llm-copera` 与 `copera-cli` 的插入 |
 | [`presets/standard.patch.yml`](presets/standard.patch.yml)、[`presets/ptc.patch.yml`](presets/ptc.patch.yml)、[`presets/minimal.patch.yml`](presets/minimal.patch.yml) | 重新声明的 agent 预设 |
 | [`src/index.ts`](src/index.ts) | `copera-product-lock` 守卫插件 |
 | [`src/product-lock.ts`](src/product-lock.ts) | 被锁定的条目 id，以及守卫与测试共用的锁检查 |
 
-patch 会替换条目的整个 `config`，因此每个覆盖都重新声明所替换条目的全部键。预设条目把插件放在 `config.plugins` 中，而 Loader 没有作用于该列表内部的 patch 操作，所以三个预设文件复制 `dsh-web-app` 的声明，只修改 persona、`compaction-basic` 的摘要路由与 `tool-web` 搜索，去掉 `dsh-doc` 技能目录，并去掉 `tool-plugin-manager` 条目。当目标条目 id 缺失、patch 关闭的条目与被锁定条目不完全一致、组合后 profile 中启用的条目指向 DeepSeek 端点或端点包或挂载 `plugin_manager` 工具、内置预设声明发生变化、或 `copera` 与桌面端组合中启用的条目及预设 id 与 `tests/expected/` 中审阅过的快照不同时，[`tests/patch-ids.spec.ts`](tests/patch-ids.spec.ts) 会失败。[`tests/product-lock.spec.ts`](tests/product-lock.spec.ts) 用 app-boot 的 profile 读取器组合该 profile，并通过 Loader 与启动审计启动守卫。[`tests/wiring.spec.ts`](tests/wiring.spec.ts) 通过 Loader 针对本地伪造的 Copera API 启动该 profile 的 `llm`、`credentials`、`copera-account` 与 `llm-copera` 条目，并检查 token 刷新、401 重放以及未登录时的 `AUTH` 失败。
+patch 会替换条目的整个 `config`，因此每个覆盖都重新声明所替换条目的全部键。预设条目把插件放在 `config.plugins` 中，而 Loader 没有作用于该列表内部的 patch 操作，所以三个预设文件复制 `dsh-web-app` 的声明，只修改 persona（Standard 与 PTC 预设加入 Copera 工作区后缀）、`compaction-basic` 的摘要路由与 `tool-web` 搜索，去掉 `dsh-doc` 技能目录，并去掉 `tool-plugin-manager` 条目。当目标条目 id 缺失、patch 关闭的条目与被锁定条目不完全一致、组合后 profile 中启用的条目指向 DeepSeek 端点或端点包或挂载 `plugin_manager` 工具、内置预设声明发生变化、或 `copera` 与桌面端组合中启用的条目及预设 id 与 `tests/expected/` 中审阅过的快照不同时，[`tests/patch-ids.spec.ts`](tests/patch-ids.spec.ts) 会失败。[`tests/product-lock.spec.ts`](tests/product-lock.spec.ts) 用 app-boot 的 profile 读取器组合该 profile，并通过 Loader 与启动审计启动守卫。[`tests/wiring.spec.ts`](tests/wiring.spec.ts) 通过 Loader 针对本地伪造的 Copera API 启动该 profile 的 `llm`、`credentials`、`copera-account` 与 `llm-copera` 条目，并检查 token 刷新、401 重放以及未登录时的 `AUTH` 失败。[`tests/copera-cli.spec.ts`](tests/copera-cli.spec.ts) 在设置 `DSH_COPERA_CLI_DIR` 后通过 Loader 启动该 profile 的 `copera-cli` 条目，并检查运行时上下文中的 CLI 路径与 `copera` 技能。
 
 </details>
 
@@ -80,15 +80,19 @@ patch 会替换条目的整个 `config`，因此每个覆盖都重新声明所�
 
 #### 模型看到什么
 
-系统提示词以 `You are Copera Code, a coding agent by Copera.` 开头，不含 harness 身份段落。Standard、PTC 与 Minimal 预设提供相同的 persona 文本；Minimal 保留不含运行时上下文的完整提示词形式。
+系统提示词以 `You are Copera Code, a coding agent by Copera.` 开头，不含 harness 身份段落。Standard、PTC 与 Minimal 预设提供相同的 persona 文本；Minimal 保留不含运行时上下文的完整提示词形式。Standard 与 PTC 预设在第一方指引之后加入 persona 后缀：
+
+```text
+Copera Code is part of Copera. The person's Copera workspace (documents, Designs, Drive, boards and rows, channels, agenda, inbox, and meeting notes) is available through the `copera` CLI at the path runtime context gives; load the `copera` skill before using it. When the person wants something to keep, share, or show others, such as a report, plan, notes, page, deck, or dashboard, prefer creating it in Copera and give them its link. Keep code and repository work in local files.
+```
 
 #### Token 影响
 
-一条简短的固定句子替换上游 persona（上游 persona 会写出模型名），提示词因此少几个 token。
+一条简短的固定句子替换上游 persona（上游 persona 会写出模型名）。后缀为 Standard 与 PTC 提示词增加约 100 个 token。
 
 #### KV Cache 影响
 
-对固定的 profile 与预设保持稳定，因为 persona 文本不含模板值。修改它会使缓存前缀失效一次。
+对固定的 profile 与预设保持稳定，因为 persona 前缀与后缀都不含模板值。修改它会使缓存前缀失效一次。
 
 ### 移除网络搜索工具
 
