@@ -52,7 +52,7 @@ export interface NativeBuildSpec {
  */
 export async function nativeExecutablePath(directory: string, variant: 'release' | 'dev'): Promise<string> {
   const receipt = NativeApplication.parse(JSON.parse(await readFile(join(directory, 'current.json'), 'utf8')))
-  const application = variant === 'dev' ? 'DSH Computer Use Dev.app' : 'DSH Computer Use.app'
+  const application = variant === 'dev' ? 'Copera Code Computer Use Dev.app' : 'Copera Code Computer Use.app' // COPERA: helper name.
   const executable = join(directory, receipt.bundle, application, 'Contents', 'MacOS', 'dsh-cua-native')
   await access(executable, constants.X_OK)
   return executable

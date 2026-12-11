@@ -116,4 +116,18 @@ export const LOCALE_OVERRIDES: Readonly<Record<string, NamespaceOverrides>> = {
       createPluginDescription: 'Entre no modo Criador e crie seu próprio plug-in do Copera Code',
     },
   },
+  cuaPermissions: {
+    en: {
+      windowsHelperBuild: 'The Windows helper is missing from this Copera Code installation. To build it from the matching Copera Code source, in {directory}, run {x64} or {arm64} with the .NET 10 SDK for your architecture.',
+      approvalRiskNotice: 'The agent can access only apps you approve, and can read and control them in the background.\n\nOnline games, messaging apps, and other apps may restrict automation. Violating their rules could result in your account with that app being suspended or banned.\n\nProceed at your own risk. To stop automated control at any time, press Stop in Copera Code.',
+      windowsSetupBody: 'Unlock the Windows desktop, then check again. Copera Code asks before accessing each application.',
+      windowsSessionUnknown: 'No interactive Windows desktop was verified. Run Copera Code in a signed-in desktop session, then check again.',
+    },
+    pt: {
+      windowsHelperBuild: 'O auxiliar do Windows não está nesta instalação do Copera Code. Para compilá-lo a partir do código-fonte da mesma versão do Copera Code, em {directory}, use o SDK do .NET 10 e execute {x64} ou {arm64} conforme a arquitetura do computador.',
+      approvalRiskNotice: 'O agente só pode acessar os aplicativos que você autorizar e pode ler seu conteúdo e controlá-los em segundo plano.\n\nJogos on-line, aplicativos de mensagens e outros aplicativos podem restringir a automação. Violar essas regras pode levar à suspensão ou ao banimento da sua conta no aplicativo em questão.\n\nUse por sua conta e risco. Para interromper o controle automatizado a qualquer momento, clique em Parar no Copera Code.',
+      windowsSetupBody: 'Desbloqueie a área de trabalho do Windows e verifique novamente. O Copera Code pede permissão antes de acessar cada aplicativo.',
+      windowsSessionUnknown: 'Nenhuma área de trabalho interativa do Windows foi confirmada. Execute o Copera Code em uma sessão com login e verifique novamente.',
+    },
+  },
 }

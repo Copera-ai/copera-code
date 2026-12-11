@@ -6,6 +6,9 @@ export interface ProfileTemplate {
   bundles: readonly string[]
 }
 
+// COPERA: the `copera` template's bundles, also the head of COPERA_DESKTOP_BUNDLES.
+const COPERA_BUNDLES: readonly string[] = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-copera-app']
+
 /** The shipped profile templates auto-initialized on first use, by name. */
 export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
   acp: {
@@ -25,9 +28,17 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
   },
   // COPERA: the Copera Code product profile; dsh-copera-app disables DeepSeek rows and sets Copera config.
   copera: {
-    bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-copera-app'],
+    bundles: COPERA_BUNDLES,
   },
 }
+
+// COPERA: Copera Code mounts no Plugin Manager, so the Desktop profile selects Computer Use itself.
+/**
+ * Bundles the Copera Code Desktop profile starts with: the `copera` template, then the optional Computer Use bundle.
+ * Only the Desktop package carries the signed Computer Use helper, and the `copera` profile mounts no Plugin Manager
+ * that could switch the bundle on later.
+ */
+export const COPERA_DESKTOP_BUNDLES: readonly string[] = [...COPERA_BUNDLES, '@deepseek-ai/dsh-cua-bundle']
 
 /**
  * Installation-owned bundle tuples that an earlier release wrote into a shipped profile; app-boot replaces an exact

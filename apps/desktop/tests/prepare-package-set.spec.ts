@@ -100,25 +100,24 @@ describe('desktop package-set selection', () => {
   })
 })
 
-// COPERA: Computer Use is omitted from the Copera Code runtime, so the platform-selection fixtures use neutral names.
-const macProvider = '@deepseek-ai/dsh-native-macos'
-const cuaBundle = '@deepseek-ai/dsh-native-bundle'
+const macProvider = '@deepseek-ai/dsh-cua-macos'
+const cuaBundle = '@deepseek-ai/dsh-cua-bundle'
 const targetManifests = () => new Map<string, PackedDesktopPackage>([
   ['@deepseek-ai/dsh', packed('@deepseek-ai/dsh', { dependencies: { [cuaBundle]: '1.0.0' } })],
   ['@deepseek-ai/dsh-desktop-host', packed('@deepseek-ai/dsh-desktop-host')],
   [cuaBundle, packed(cuaBundle, {
-    optionalDependencies: { [macProvider]: '1.0.0' }, dependencies: { '@deepseek-ai/dsh-native': '1.0.0' },
+    optionalDependencies: { [macProvider]: '1.0.0' }, dependencies: { '@deepseek-ai/dsh-cua': '1.0.0' },
   })],
-  ['@deepseek-ai/dsh-native', packed('@deepseek-ai/dsh-native')],
+  ['@deepseek-ai/dsh-cua', packed('@deepseek-ai/dsh-cua')],
   [macProvider, packed(macProvider, { os: ['darwin'] })],
 ])
 
 it.each([
   ['darwin', 'arm64', true], ['darwin', 'x64', true], ['win32', 'x64', false],
-] as const)('selects the platform-native tarball for target %s/%s independently of the host', (platform, arch, included) => {
+] as const)('selects the CUA native tarball for target %s/%s independently of the host', (platform, arch, included) => {
   const selected = selectDesktopPackageClosure(targetManifests(), { platform, arch }).map(entry => entry.manifest.name)
   expect(selected.includes(macProvider)).toBe(included)
-  expect(selected).toContain('@deepseek-ai/dsh-native')
+  expect(selected).toContain('@deepseek-ai/dsh-cua')
   expect(selected).toContain(cuaBundle)
 })
 
@@ -159,13 +158,13 @@ it('copies no macOS tarball into the Windows package set', () => {
   }
   const output = join(root, 'output')
   prepareDesktopPackageSet([inputs], output, { platform: 'win32', arch: 'x64' })
-  expect(readdirSync(join(output, DESKTOP_PACKAGES_DIR))).not.toContain('dsh-native-macos.tgz')
+  expect(readdirSync(join(output, DESKTOP_PACKAGES_DIR))).not.toContain('dsh-cua-macos.tgz')
   prepareDesktopPackageSet([inputs], output, { platform: 'darwin', arch: 'arm64' })
-  expect(readFileSync(join(output, DESKTOP_PACKAGES_DIR, 'dsh-native-macos.tgz')))
-    .toEqual(readFileSync(join(inputs, 'dsh-native-macos.tgz')))
+  expect(readFileSync(join(output, DESKTOP_PACKAGES_DIR, 'dsh-cua-macos.tgz')))
+    .toEqual(readFileSync(join(inputs, 'dsh-cua-macos.tgz')))
 })
 
-// COPERA: the packaged runtime of Copera Code carries the Copera product packages and no Computer Use bundle.
+// COPERA: the packaged runtime of Copera Code carries the Copera product packages and Computer Use with the target's native provider.
 describe('Copera Code packaged runtime closure', () => {
   const repository = join(import.meta.dirname, '..', '..', '..')
   function workspacePackages(): Map<string, PackedDesktopPackage> {
@@ -179,7 +178,7 @@ describe('Copera Code packaged runtime closure', () => {
     return available
   }
 
-  it.each([['darwin', 'arm64'], ['darwin', 'x64'], ['win32', 'x64']] as const)('selects the Copera packages and omits Computer Use and subagent bridges for %s-%s', (platform, arch) => {
+  it.each([['darwin', 'arm64'], ['darwin', 'x64'], ['win32', 'x64']] as const)('selects the Copera packages and Computer Use and omits subagent bridges for %s-%s', (platform, arch) => {
     const selected = selectDesktopPackageClosure(workspacePackages(), { platform, arch })
     const names = selected.map(entry => entry.manifest.name as string)
     const coperaRows = [...readFileSync(join(repository, 'packages/bundle/copera-app/cordis.patch.yml'), 'utf8')
@@ -188,7 +187,10 @@ describe('Copera Code packaged runtime closure', () => {
     expect(names).toEqual(expect.arrayContaining([
       '@deepseek-ai/dsh-copera-app', '@deepseek-ai/dsh-copera-account', '@deepseek-ai/dsh-llm-copera', ...coperaRows,
     ]))
-    expect(names.filter(name => /^@deepseek-ai\/dsh-(?:cua(?:-|$)|subagent-claude-code|subagent-codex)/u.test(name))).toEqual([])
+    expect(names.filter(name => /^@deepseek-ai\/dsh-(?:subagent-claude-code|subagent-codex)/u.test(name))).toEqual([])
+    const provider = platform === 'darwin' ? '@deepseek-ai/dsh-cua-macos' : '@deepseek-ai/dsh-cua-windows'
+    expect(names.filter(name => /^@deepseek-ai\/dsh-cua(?:-|$)/u.test(name)).sort())
+      .toEqual(['@deepseek-ai/dsh-cua', '@deepseek-ai/dsh-cua-bundle', '@deepseek-ai/dsh-cua-mcp', provider].sort())
     const externals = selected.flatMap(entry => ['dependencies', 'optionalDependencies', 'peerDependencies']
       .flatMap(section => Object.keys((entry.manifest[section] ?? {}) as Record<string, string>)))
     expect(externals.filter(name => name.startsWith('@anthropic-ai/') || name === '@openai/codex')).toEqual([])

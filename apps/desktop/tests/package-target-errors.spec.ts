@@ -14,6 +14,8 @@ vi.mock('../scripts/macos-signing-keychain.mjs', () => ({
 }))
 // This test fakes the host platform, so the real probes would report the absent Windows compilers rather than the failure under test.
 vi.mock('../scripts/desktop-toolchain-preflight.ts', () => ({ requireDesktopToolchain: async () => {} }))
+// COPERA: the staged Computer Use helper is checked by its own spec.
+vi.mock('../../../scripts/copera/desktop-cua-helper.ts', () => ({ verifyDesktopCuaHelper: () => {} }))
 vi.mock('node:fs', async importOriginal => ({
   ...await importOriginal<typeof import('node:fs')>(),
   rmSync: () => { throw new AggregateError([new Error('credential-sentinel')], 'restore:mac-proxy recovery required') },
@@ -54,6 +56,7 @@ it.each(['win32', 'darwin'] as const)('records and prints redacted parent failur
       success: false, stages: [
         { stage: 'configuration', success: true },
         { stage: 'toolchain', success: true },
+        { stage: 'computer-use-helper', success: true }, // COPERA: signed packages check the staged helper.
         { stage: platform === 'win32' ? 'windows-package' : 'macos-package', success: false },
       ],
     })

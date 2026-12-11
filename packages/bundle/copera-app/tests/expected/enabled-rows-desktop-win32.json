@@ -223,5 +223,8 @@
   "copera-account @deepseek-ai/dsh-copera-account",
   "llm-copera @deepseek-ai/dsh-llm-copera",
   "ui-brand-copera @deepseek-ai/dsh-client-ui-brand-copera",
-  "ui-copera-account @deepseek-ai/dsh-client-ui-copera-account"
+  "ui-copera-account @deepseek-ai/dsh-client-ui-copera-account",
+  "cua-provider-registry @deepseek-ai/dsh-computer-use",
+  "cua-windows @deepseek-ai/dsh-cua-windows",
+  "ui-cua @deepseek-ai/dsh-cua"
 ]

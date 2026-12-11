@@ -45,7 +45,37 @@ Every release of a target must keep its signing identity: on macOS the installed
 
 ## What the package contains
 
-The packaged runtime is the `@deepseek-ai/dsh` CLI and the private Desktop Host, with the Desktop profile composed from the `copera` profile bundles (`dsh-base`, `dsh-web-app`, `dsh-copera-app`). The Web client is built with the `copera` client build profile. Computer Use is not shipped: its five packages are left out of the runtime package set and pnpm overrides remove `dsh-cua-bundle` and `dsh-cua-mcp`. A signed macOS build therefore needs no notarized Computer Use helper. The Claude Code and Codex subagent bridges are on-demand plugins and are not in the package either.
+The packaged runtime is the `@deepseek-ai/dsh` CLI and the private Desktop Host, with the Desktop profile composed from the `copera` profile bundles (`dsh-base`, `dsh-web-app`, `dsh-copera-app`). The Web client is built with the `copera` client build profile. The Claude Code and Codex subagent bridges are on-demand plugins and are not in the package.
+
+### Computer use
+
+The Desktop profile starts with `COPERA_DESKTOP_BUNDLES` (`packages/util/official-bundles/src/bundles.ts`): the `copera` template, then `@deepseek-ai/dsh-cua-bundle`. Upstream ships that bundle switched off and lets a person switch it on under Plugins → More; Copera Code mounts no Plugin Manager, so the Desktop selects it. On macOS it mounts `cua-macos`, on Windows `cua-windows`, plus the permission page; each application is still approved per conversation, and macOS permissions are requested from the computer use permission page, not at startup. The npm `copera-code` package does not ship computer use.
+
+| | macOS | Windows |
+|---|---|---|
+| Helper | `Copera Code Computer Use.app`, bundle ID `ai.copera.code.computer-use` (development builds: `Copera Code Computer Use Dev.app`, `ai.copera.code.computer-use.dev`), both architectures, inside `Copera Code.app/Contents/Resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/darwin-<arch>/<digest>/` | `dsh-cua-windows.exe` (file description "Copera Code Computer Use") with its .NET runtime files, under `resources\app.asar.unpacked\dsh\node_modules\@deepseek-ai\dsh-cua-windows\native\bin\win-x64\` |
+| Installed copy and service | LaunchServices cannot open an app nested in another `.app`, so the helper copies itself to `~/Library/Application Support/Copera Code/Computer Use/<digest>/` and runs from there; socket directory `/tmp/copera-cua-<uid>` | runs in place; named pipe `copera-cua-<scope>-<digest>` |
+| Signature | Developer ID of the same team as the app, hardened runtime, notarized and stapled **before** packaging; Desktop packaging does not re-sign it (`apps/desktop/scripts/macos-runtime.ts`) | signed by Desktop packaging with the EV token, like every other executable of the runtime |
+| Permissions | Accessibility and Screen Recording, granted to "Copera Code Computer Use". A different signing team or bundle ID resets the grants | none |
+
+The helper must be staged in its provider package before a signed package is built; a signed `package:desktop:*` run (and its `--check`) stops at the `computer-use-helper` step otherwise (`scripts/copera/desktop-cua-helper.ts`). On macOS, run from the repository root with the same `.env.macos` as the app:
+
+```sh
+rm -rf dist/cua-helper packages/experimental/cua-macos/native/bin packages/experimental/cua-macos/cua-helper.json && mkdir -p dist
+pnpm exec tsx scripts/cua-helper/package.ts --out dist/cua-helper
+mkdir dist/cua-helper/extracted && tar -xzf dist/cua-helper/cua-helper.tgz -C dist/cua-helper/extracted
+pnpm exec tsx scripts/cua-helper/stage.ts --from dist/cua-helper/extracted
+```
+
+`package.ts` builds the arm64 and x64 helpers with `swift build`, signs each with `Developer ID Application: <DSH_DESKTOP_MACOS_SIGNING_IDENTITY>` from the `.p12`, notarizes and staples it with the notarization credentials of `.env.macos`, and checks it with `codesign`, `stapler validate`, and `spctl`; its log is under `apps/desktop/.desktop-build/packaging-runs/`. `stage.ts` copies the result into `packages/experimental/cua-macos/native/bin` with `cua-helper.json`. The record binds the helper to the exact tracked sources of the checkout (including `apps/desktop/scripts`), so stage and package from the same clean commit; the packaging check also compares the helper's team with `DSH_DESKTOP_MACOS_TEAM_ID`.
+
+On Windows, publish the helper with the .NET 10 SDK on `PATH` before packaging:
+
+```powershell
+pnpm --dir packages/experimental/cua-windows run build:native:x64
+```
+
+Unsigned builds do not require the helper; without it, computer use reports that the helper is missing when it starts. To try computer use in an unsigned macOS build, build an ad-hoc signed helper for the host architecture first with `pnpm --dir packages/experimental/cua-macos run build:native`; an ad-hoc helper must be granted the permissions again after every rebuild.
 
 The native DeepSeek welcome window never opens; the app starts in the main window, where the Copera sign-in overlay handles sign-in and opens the system browser. The "Manage dsh Command" menu item is not offered in v1, so the Desktop installs no terminal command; use the npm `copera-code` command instead.
 
@@ -160,6 +190,8 @@ Notarization takes exactly one of three credential sets; leave the others unset:
 
 Packaging creates a private temporary keychain, imports the `.p12`, signs a probe, uses that keychain for all signing, and deletes it afterwards; the login keychain needs no setup. Optional tuning variables are `DSH_DESKTOP_MACOS_SIGNATURE_CACHE_DIR`, `DSH_DESKTOP_MACOS_PACK_CONCURRENCY`, `DSH_DESKTOP_MACOS_ZIP_COMPRESSION_LEVEL`, `DSH_DESKTOP_MACOS_DOWNLOAD_PROXY`, and `DSH_DESKTOP_MACOS_NOTARIZATION_PROXY`. `package-target.ts` also accepts `--skip-notarization` for a signed macOS build without notarization; such a build is not distributable.
 
+Before packaging, stage the notarized Computer Use helper as described in [Computer use](#computer-use); it uses the same variables.
+
 Check a signed application separately (needs the two `DSH_DESKTOP_MACOS_*` identity variables):
 
 ```sh
@@ -179,6 +211,8 @@ Requirements:
 | `DSH_DESKTOP_WINDOWS_SIGNTOOL` | Path to the SafeNet-compatible `signtool.exe`. |
 | `DSH_DESKTOP_WINDOWS_KEY_CONTAINER` | SafeNet private-key container name; no quotes or line breaks. |
 | `DSH_DESKTOP_WINDOWS_TOKEN_PIN` | SafeNet Token Password; no `]`, quotes, or line breaks. Stored in plaintext in the settings file, so restrict that file's access. |
+
+Before packaging, publish the Computer Use helper as described in [Computer use](#computer-use); packaging signs it with the token.
 
 Optional tuning variables are `DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_DIR`, `DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_CONCURRENCY`, `DSH_DESKTOP_WINDOWS_PACK_CONCURRENCY`, and `DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL`. `DSH_DESKTOP_WINDOWS_SIGN_TARGET`, `DSH_DESKTOP_WINDOWS_SIGN_APPEND`, and `DSH_DESKTOP_PACKAGING_RUN_DIR` are set by the packaging scripts for the signing process; do not set them. Signing is SHA-256 with a timestamp, serial on the token, and stops on the first failure. The token must be attached and unlocked by the person running the command for the whole run.
 

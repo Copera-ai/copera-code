@@ -8,7 +8,7 @@ import { globSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { bundlePatchPaths, composeEntries, loadOverlayPatches } from '@deepseek-ai/dsh-app-boot'
-import { PROFILE_TEMPLATES } from '@deepseek-ai/dsh-official-bundles'
+import { COPERA_DESKTOP_BUNDLES, PROFILE_TEMPLATES } from '@deepseek-ai/dsh-official-bundles'
 import { LOCKED_ROW_IDS } from '../src/product-lock.ts'
 
 /** One Loader row as the composition returns it; `!!js` values are `{ __jsExpr }` objects. */
@@ -152,10 +152,10 @@ describe('dsh-copera-app bundle', () => {
     expect(endpointPackages.map(row => row.id)).toEqual([])
   })
 
-  // Copera Code Desktop composes the same template under the profile name `desktop`
+  // Copera Code Desktop composes the template and Computer Use under the profile name `desktop`
   // (apps/desktop/tests/project-manager.spec.ts), which enables the Desktop-only rows.
   it.each(['darwin', 'win32'] as const)('mounts no DeepSeek endpoint row in the Desktop composition on %s', (platform) => {
-    const mounted = mountedRowsFor(compose(PROFILE_TEMPLATES.copera!.bundles), 'desktop', platform)
+    const mounted = mountedRowsFor(compose(COPERA_DESKTOP_BUNDLES), 'desktop', platform)
     expect(mounted.filter(row => strings(row.config).some(value => DEEPSEEK_ENDPOINT.test(value))).map(row => row.id)).toEqual([])
     expect(mounted.filter(row => DEEPSEEK_ENDPOINT_PACKAGES.includes(row.name ?? '')).map(row => row.id)).toEqual([])
     expect(mounted.map(row => row.id)).toEqual(expect.arrayContaining(['copera-account', 'llm-copera', 'ui-brand-copera', 'ui-copera-account']))
@@ -189,7 +189,7 @@ describe('dsh-copera-app bundle', () => {
   })
 
   it.each(['darwin', 'win32'] as const)('keeps the reviewed set of enabled rows of the Desktop composition on %s', async (platform) => {
-    await expect(rowSnapshot(mountedRowsFor(compose(PROFILE_TEMPLATES.copera!.bundles), 'desktop', platform)))
+    await expect(rowSnapshot(mountedRowsFor(compose(COPERA_DESKTOP_BUNDLES), 'desktop', platform)))
       .toMatchFileSnapshot(`./expected/enabled-rows-desktop-${platform}.json`)
   })
 

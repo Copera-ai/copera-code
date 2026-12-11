@@ -26,6 +26,7 @@ import { desktopBuildCommitEnvironment, readDesktopBuildCommit, resolveDesktopBu
 import { requireDesktopToolchain } from './desktop-toolchain-preflight.ts'
 import { withMacOSNotarizationProxy } from './macos-notarization-proxy.ts'
 import { desktopUpdatesEnabled, productIdentity } from './product-identity.mjs' // COPERA: identity and auto-update switch.
+import { verifyDesktopCuaHelper } from '../../../scripts/copera/desktop-cua-helper.ts' // COPERA: signed packages ship Computer Use.
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
 const REPOSITORY_ROOT = resolve(APP_ROOT, '..', '..')
@@ -364,6 +365,8 @@ async function main(): Promise<void> {
   if (invocation.check) {
     validateDesktopPackageEnvironment(environment, target, invocation)
     await requireDesktopToolchain(target.platform, environment)
+    // COPERA: a signed package requires the staged Computer Use helper.
+    if (!invocation.unsigned) verifyDesktopCuaHelper(target.platform, target.arch, environment.DSH_DESKTOP_MACOS_TEAM_ID)
     process.stdout.write(`desktop package: ${target.name} would publish ${buildVersion}; local configuration and toolchain valid, signing and notarization were not attempted\n`)
     return
   }
@@ -385,6 +388,12 @@ async function main(): Promise<void> {
   try {
     await packagingStep(run.directory, 'configuration', async () => { validateDesktopPackageEnvironment(environment, target, invocation) }, secrets)
     await packagingStep(run.directory, 'toolchain', () => requireDesktopToolchain(target.platform, environment), secrets)
+    // COPERA: a signed package ships the Computer Use helper staged from the same checkout and signing team.
+    if (!invocation.unsigned) {
+      await packagingStep(run.directory, 'computer-use-helper', async () => {
+        verifyDesktopCuaHelper(target.platform, target.arch, environment.DSH_DESKTOP_MACOS_TEAM_ID)
+      }, secrets)
+    }
     if (target.platform === 'darwin') {
       const settings = resolveMacOSPackageSettings(environment)
       recordPackagingEvent(run.directory, { type: 'macos-settings', packConcurrency: settings.packConcurrency, zipCompressionLevel: settings.zipCompressionLevel,
