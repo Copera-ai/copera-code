@@ -13,6 +13,10 @@
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
 	<RootNamespace>DeepSeek.Cua.Windows</RootNamespace>
+    <!-- COPERA: Task Manager and the file properties name the helper after Copera Code. -->
+    <AssemblyTitle>Copera Code Computer Use</AssemblyTitle>
+    <Product>Copera Code Computer Use</Product>
+    <Company>Copera</Company>
   </PropertyGroup>
 
   <ItemGroup>

@@ -6,7 +6,7 @@ import { resolveDesktopPaths } from '../src/paths.ts'
 import { createRuntimeProjectMetadata, DesktopProjectManager, desktopProfileTemplate } from '../src/project-manager.ts'
 import { DESKTOP_PACKAGE_SET_FILE, DESKTOP_PACKAGES_DIR } from '../src/core-package-set.ts'
 import { DESKTOP_HOST_PROTOCOL_VERSION } from '../src/host-protocol.ts'
-import { PROFILE_TEMPLATES } from '@deepseek-ai/dsh-official-bundles'
+import { COPERA_DESKTOP_BUNDLES, PROFILE_TEMPLATES } from '@deepseek-ai/dsh-official-bundles'
 import { createHash } from 'node:crypto'
 import * as yaml from 'js-yaml'
 import { readProfilePlugins } from '@deepseek-ai/dsh-app-boot'
@@ -338,24 +338,25 @@ describe('desktop link-backend projections', () => {
 
 // COPERA: the Desktop profile keeps the internal name `desktop` and composes the Copera Code bundles.
 describe('Copera Code Desktop profile', () => {
-  // COPERA: Desktop composes only the copera template.
-  it('selects the copera template and refuses to fall back to another profile', () => {
-    expect(desktopProfileTemplate(PROFILE_TEMPLATES)).toBe(PROFILE_TEMPLATES.copera)
+  // COPERA: Desktop composes the copera template and Computer Use.
+  it('selects the copera template with Computer Use and refuses to fall back to another profile', () => {
+    expect(desktopProfileTemplate(PROFILE_TEMPLATES).bundles).toEqual([...PROFILE_TEMPLATES.copera!.bundles, '@deepseek-ai/dsh-cua-bundle'])
+    expect(COPERA_DESKTOP_BUNDLES).toEqual([...PROFILE_TEMPLATES.copera!.bundles, '@deepseek-ai/dsh-cua-bundle'])
     const { copera: _copera, ...withoutCopera } = PROFILE_TEMPLATES
     expect(() => desktopProfileTemplate(withoutCopera)).toThrow(/copera/u)
   })
 
-  it('initializes the profile with the copera template bundles', async () => {
+  it('initializes the profile with the copera template bundles and Computer Use', async () => {
     const { manager } = setup()
     await manager.applyRelease()
     const manifest = JSON.parse(readFileSync(join(manager.paths.profile, 'package.json'), 'utf8')) as {
       dsh: { profile: { bundles: string[] } }
     }
-    expect(manifest.dsh.profile.bundles).toEqual(PROFILE_TEMPLATES.copera!.bundles)
+    expect(manifest.dsh.profile.bundles).toEqual(COPERA_DESKTOP_BUNDLES)
     expect(manifest.dsh.profile.bundles).toContain('@deepseek-ai/dsh-copera-app')
   })
 
-  it('removes the Computer Use bundles from the materialized runtime and keeps every core package local', () => {
+  it('keeps every core package local and Computer Use in the materialized runtime', () => {
     const root = temporaryRoot()
     const version = '1.2.3'
     const records = ['@deepseek-ai/dsh', '@deepseek-ai/dsh-desktop-host'].map((name) => {
@@ -370,11 +371,9 @@ describe('Copera Code Desktop profile', () => {
     const workspace = yaml.load(readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8')) as { overrides: Record<string, string> }
     expect(workspace.overrides).toEqual({
       '@deepseek-ai/dsh': `file:./${DESKTOP_PACKAGES_DIR}/${records[0]!.file}`,
-      '@deepseek-ai/dsh-cua-bundle': '-',
-      '@deepseek-ai/dsh-cua-mcp': '-',
       '@deepseek-ai/dsh-desktop-host': `file:./${DESKTOP_PACKAGES_DIR}/${records[1]!.file}`,
     })
     const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { dsh: { profile: { bundles: string[] } } }
-    expect(manifest.dsh.profile.bundles).toEqual(PROFILE_TEMPLATES.copera!.bundles)
+    expect(manifest.dsh.profile.bundles).toEqual(COPERA_DESKTOP_BUNDLES)
   })
 })

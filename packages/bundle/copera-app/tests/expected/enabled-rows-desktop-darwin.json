@@ -226,5 +226,8 @@
   "ui-brand-copera @deepseek-ai/dsh-client-ui-brand-copera",
   "ui-copera-account @deepseek-ai/dsh-client-ui-copera-account",
   "copera-cli @deepseek-ai/dsh-copera-cli",
-  "ui-visuals-copera @deepseek-ai/dsh-client-ui-visuals-copera"
+  "ui-visuals-copera @deepseek-ai/dsh-client-ui-visuals-copera",
+  "cua-provider-registry @deepseek-ai/dsh-computer-use",
+  "cua-macos @deepseek-ai/dsh-cua-macos",
+  "ui-cua @deepseek-ai/dsh-cua"
 ]

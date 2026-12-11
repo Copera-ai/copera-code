@@ -6,6 +6,7 @@ This page is a task brief for the person who holds the Copera signing keys (the 
 
 - Branch: `master` on `Copera-ai/copera-code`. Build from its tip.
 - **macOS:** validated end to end on an Apple Silicon Mac with an unsigned build (macOS 27, Node 24.22.3, pnpm 11.28.5): the unsigned package builds, `pack-npm` and `verify-pack` pass, browser OAuth sign-in works, a real access-token refresh after one hour works without a new sign-in, the revoked token is refused by the API, `~/.dsh` is untouched, and the app only talks to `127.0.0.1` and `api.copera.ai` / `app.copera.ai`. Gates passed: `typecheck`, `lint`, Copera package specs, `apps/desktop/tests`, `build:desktop`, `check:i18n`, `doc-sync`. Signing and notarization were **not** run: no Developer ID Application certificate with a private key was available.
+- **Computer use:** ships in both Desktop targets. Its helper is signed separately before packaging on macOS (extra commands below) and by packaging on Windows after one extra build command. The ad-hoc helper builds locally as `Copera Code Computer Use.app` (`ai.copera.code.computer-use`); an unsigned package containing it and a signed run have not been verified yet.
 - **Windows:** **never packaged or run.** The only test machine was Windows on ARM, and `package-target.ts` refuses non-x64 hosts. Your Windows run is the first one, so it also has to do the smoke checks below.
 
 ## Your tasks
@@ -43,11 +44,15 @@ Settings go in `apps/desktop/.env.macos` or `apps/desktop/.env.windows`, copied 
 
 Leave `DSH_DESKTOP_APP_ID` unset.
 
-**Build:**
+**Build.** First the Computer Use helper, signed with the same certificate and notarized with the same credential (see [signing.md → Computer use](signing.md#computer-use)); it builds and notarizes both architectures, so it contacts Apple twice. Then the app, which checks that the staged helper matches this commit and your team ID:
 
 ```sh
 pnpm --dir apps/desktop run check:package          # validates settings; no signing, no Apple contact
-pnpm run package:desktop:mac:arm64 --check          # tool and config preflight
+rm -rf dist/cua-helper packages/experimental/cua-macos/native/bin packages/experimental/cua-macos/cua-helper.json && mkdir -p dist
+pnpm exec tsx scripts/cua-helper/package.ts --out dist/cua-helper
+mkdir dist/cua-helper/extracted && tar -xzf dist/cua-helper/cua-helper.tgz -C dist/cua-helper/extracted
+pnpm exec tsx scripts/cua-helper/stage.ts --from dist/cua-helper/extracted
+pnpm run package:desktop:mac:arm64 --check          # tool and config preflight, including the staged helper
 pnpm run package:desktop:mac:arm64
 ```
 
@@ -65,9 +70,16 @@ spctl -a -t exec -vv "$APP"                         # expect: accepted, source=N
 xcrun stapler validate "$DMG"
 spctl -a -t open --context context:primary-signature -vv "$DMG"
 shasum -a 256 "$DMG"
+HELPER=$(ls -d "$APP"/Contents/Resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/darwin-arm64/*/"Copera Code Computer Use.app")
+codesign --verify --strict --verbose=2 "$HELPER"
+codesign -dvv "$HELPER" 2>&1 | grep -E 'Identifier=|Authority=Developer ID Application|TeamIdentifier|Runtime'   # expect ai.copera.code.computer-use and the app's team
+spctl -a -t exec -vv "$HELPER"                      # expect: accepted, source=Notarized Developer ID
+xcrun stapler validate "$HELPER"
 ```
 
 Then copy the DMG to another Mac (or download it, so it carries the quarantine flag), install it, and open it. It must open **without** the "Open Anyway" step. Sign in with Copera and send one message.
+
+**Computer use (macOS).** In the installed app, open the computer use permission page and request Accessibility and Screen Recording. The system prompts and System Settings → Privacy & Security must name **Copera Code Computer Use** with the Copera icon, never "DSH Computer Use". After granting both, ask the agent to read the window title of an app you approve (for example TextEdit); it must ask for access to that app first. `~/Library/Application Support/Copera Code/Computer Use/` then holds the helper copy. Record the results in the hand-back.
 
 ## Windows (signed)
 
@@ -75,10 +87,11 @@ Then copy the DMG to another Mac (or download it, so it carries the quarantine f
 
 **Settings** in `apps/desktop/.env.windows` (see [signing.md → Windows](signing.md#windows)): `DSH_DESKTOP_WINDOWS_CER_FILE`, `DSH_DESKTOP_WINDOWS_SIGNTOOL`, `DSH_DESKTOP_WINDOWS_KEY_CONTAINER`, `DSH_DESKTOP_WINDOWS_TOKEN_PIN`. The PIN is stored in plaintext, so restrict the file's access and delete it after the build if the machine is shared.
 
-**Build:**
+**Build.** First publish the Computer Use helper (needs the .NET 10 SDK on `PATH`); packaging signs it with the token together with the rest of the runtime:
 
 ```powershell
 pnpm --dir apps/desktop run check:package
+pnpm --dir packages/experimental/cua-windows run build:native:x64
 pnpm run package:desktop:win:x64 --check
 pnpm run package:desktop:win:x64
 ```
@@ -112,6 +125,7 @@ Get-FileHash -Algorithm SHA256 $exe.FullName
 | W10 | Uninstall | Settings → Apps → Copera Code → Uninstall. Then `HKCU\Software\Classes\copera-code` is gone, `%USERPROFILE%\.copera-code` **remains**, and `%USERPROFILE%\.dsh` is untouched. Record which Electron folders were removed |
 | W11 | Network | While signed in, the app's connections (`Get-NetTCPConnection -OwningProcess <pid>`) go only to loopback and to `api.copera.ai` / `app.copera.ai` |
 | W12 | Product lock | Put a `cordis.patch.yml` in `%USERPROFILE%\.copera-code` that enables a forbidden row, for example `llm-pi-ai`. The app must refuse to start, and the dialog must show `Copera Code product lock: …`. Delete the file afterwards; create it only if it did not exist. If the packaging smoke test itself refuses with a product-lock error, that is a false positive: report it |
+| W13 | Computer use | `Get-AuthenticodeSignature "$env:LOCALAPPDATA\Programs\Copera Code\resources\app.asar.unpacked\dsh\node_modules\@deepseek-ai\dsh-cua-windows\native\bin\win-x64\dsh-cua-windows.exe"` is `Valid` with the Copera certificate. Ask the agent to read the window title of an app you approve (for example Notepad): it asks for access first, then answers; Task Manager shows the helper as "Copera Code Computer Use" |
 
 ## Upload
 
@@ -148,5 +162,5 @@ Send to the release owner:
 - the artifacts (`.dmg`, `.zip`, `.exe`) with their SHA-256;
 - the `curl` output of each feed after the upload, or the reason a target was not uploaded;
 - the output of the verify commands above, with no secrets;
-- the W1–W12 table filled in;
+- the W1–W13 table filled in, and the macOS computer use check;
 - any failure, with its stage log `apps/desktop/.desktop-build/packaging-runs/<run>/events.jsonl`.

@@ -2,7 +2,7 @@
  * Product-name copy in the `copera` profile: after the Copera overrides, no English or Portuguese entry of a
  * dictionary owned by an enabled browser plugin names the upstream product or the DeepSeek account.
  *
- * Enabled plugins are the `dsh-web-app` rows the `dsh-copera-app` patch does not switch off. Their dictionaries
+ * Enabled plugins are the `dsh-web-app` and Desktop Computer Use rows the `dsh-copera-app` patch does not switch off. Their dictionaries
  * are the `en`/`pt` exports (`en`, `fooEn`, `enFoo`, and the `pt` forms) of every module under `src` whose path
  * names a locale. The namespace each module registers under is pinned below, so a new upstream dictionary that
  * names the product fails here until it gains a namespace and overrides.
@@ -42,6 +42,7 @@ const MODULE_NAMESPACES: Readonly<Record<string, string>> = {
   'packages/client/ui-model-selection/src/client/locales.ts': 'model',
   'packages/client/ui-agent-preset/src/client/guide-locales.ts': 'settings.agentPreset',
   'packages/client/ui-agent-preset/src/client/locales.ts': 'settings.agentPreset',
+  'packages/experimental/cua/src/client/locales.ts': 'cuaPermissions',
 }
 
 /** `!!js` expressions in bundle patches are opaque here. */
@@ -74,7 +75,9 @@ function enabledClientPackages(): string[] {
   const disabled = new Set(patchRows('packages/bundle/copera-app/cordis.patch.yml')
     .filter(row => row.disabled === true).map(row => row.id))
   const directories = packageDirectories()
-  const inserted = patchRows('packages/bundle/web-app/cordis.patch.yml').flatMap(row => row.insert ?? [])
+  // The Desktop profile adds the Computer Use bundle (`COPERA_DESKTOP_BUNDLES`).
+  const inserted = ['packages/bundle/web-app/cordis.patch.yml', 'packages/experimental/cua-bundle/cordis.patch.yml']
+    .flatMap(path => patchRows(path).flatMap(row => row.insert ?? []))
   return [...new Set(inserted
     .filter(row => row.disabled !== true && !disabled.has(row.id) && row.name !== undefined)
     .flatMap(row => directories.get((row.name ?? '').replace(/\/(client|tools)$/, '')) ?? [])

@@ -78,6 +78,7 @@ describe('desktop macOS release signature', () => {
       '**/*.{node,dylib,dll,so,exe}',
       '**/@vscode/ripgrep-*/bin/rg',
       '**/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/**/*',
+      '**/node_modules/@deepseek-ai/dsh-cua-windows/native/bin/**/*', // COPERA: the Windows helper payload.
     ]))
     expect(config).toMatchObject({
       appId: RELEASE_ENVIRONMENT.DSH_DESKTOP_APP_ID,

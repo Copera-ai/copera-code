@@ -16,7 +16,6 @@ import {
 import { join } from 'node:path'
 import {
   DESKTOP_HOST_PACKAGE,
-  DESKTOP_REMOVED_DEPENDENCIES,
   desktopCorePackageOverrides,
   verifyDesktopCorePackageSet,
 } from './core-package-set.ts'
@@ -24,22 +23,21 @@ import type { DesktopPaths } from './paths.ts'
 import type { DesktopRelease } from './release.ts'
 import { readDesktopRuntime } from './runtime-tree.ts'
 import { initProfile, removeLinkProjections, sanitizeProfile } from '@deepseek-ai/dsh-app-boot'
-import { PROFILE_TEMPLATES, type ProfileTemplate } from '@deepseek-ai/dsh-official-bundles'
+import { COPERA_DESKTOP_BUNDLES, PROFILE_TEMPLATES, type ProfileTemplate } from '@deepseek-ai/dsh-official-bundles'
 
 const PROJECT_NAME = '@deepseek-ai/dsh-desktop-runtime'
 const DSH_PACKAGE = '@deepseek-ai/dsh'
 const CORE_BUILD_PACKAGE = '@deepseek-ai/dsh-subprocess-local'
-// COPERA: the profile keeps the internal name `desktop` and composes the Copera Code bundles.
+// COPERA: the profile keeps the internal name `desktop` and composes the Copera Code Desktop bundles.
 /**
- * Select the template the Desktop profile composes.
+ * Select the bundle list the Desktop profile composes.
  * @param templates - shipped profile templates.
- * @returns the `copera` template.
+ * @returns {@link COPERA_DESKTOP_BUNDLES}: the `copera` template, then Computer Use.
  * @throws when the shipped templates have no `copera` entry; Desktop never falls back to another product profile.
  */
 export function desktopProfileTemplate(templates: Readonly<Record<string, ProfileTemplate | undefined>>): ProfileTemplate {
-  const template = templates.copera
-  if (template === undefined) throw new Error('desktop project: the shipped profile templates have no copera template')
-  return template
+  if (templates.copera === undefined) throw new Error('desktop project: the shipped profile templates have no copera template')
+  return { bundles: COPERA_DESKTOP_BUNDLES }
 }
 const WEB_PROFILE = desktopProfileTemplate(PROFILE_TEMPLATES)
 const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\n'
@@ -156,9 +154,7 @@ export function createRuntimeProjectMetadata(projectDir: string, release: Deskto
   writeJson(join(projectDir, 'package.json'), manifest)
   writeFileSync(
     join(projectDir, 'pnpm-workspace.yaml'),
-    // COPERA: pnpm `-` overrides remove the Computer Use dependencies from the materialized runtime.
-    workspaceFile({ ...desktopCorePackageOverrides(packageSet),
-      ...Object.fromEntries(DESKTOP_REMOVED_DEPENDENCIES.map(name => [name, '-'])) }),
+    workspaceFile(desktopCorePackageOverrides(packageSet)),
     { mode: 0o600 },
   )
 }
