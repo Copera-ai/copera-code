@@ -1,8 +1,8 @@
 # Agent preset standard, restated from dsh-web-app `presets/standard.patch.yml`. A Loader
 # patch replaces the preset row's whole `config`, and the Loader has no patch
 # operation inside a preset's `config.plugins`, so this file copies the shipped
-# declaration and changes only the Copera Code persona, the summarization route
-# of `compaction-basic`, and `search: false` on `tool-web`, drops the
+# declaration and changes only the Copera Code persona and the summarization route
+# of `compaction-basic`, drops the
 # `dsh-doc` skill directory from `skill-filesystem` (it documents developing the
 # harness itself), and drops the
 # `tool-plugin-manager` row so the agent cannot install bundles.
@@ -128,7 +128,6 @@
       - id: tool-web
         name: '@deepseek-ai/dsh-tool-web'
         config:
-          search: false
           fetch: true
           searchTimeoutMs: 60000
       - id: tool-cordis

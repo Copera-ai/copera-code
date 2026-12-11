@@ -577,6 +577,8 @@
     { "path": "./packages/web/web-search-deepseek" },
     { "path": "./packages/web/web-deepseek-api" },
     { "path": "./packages/web/web-fetch-http" },
+    // COPERA: keyless DuckDuckGo search provider.
+    { "path": "./packages/web/web-search-copera" },
     { "path": "./packages/web/tool-web" },
     { "path": "./packages/spill/spill" },
     { "path": "./packages/spill/spill-local" },

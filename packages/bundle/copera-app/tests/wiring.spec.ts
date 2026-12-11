@@ -5,6 +5,9 @@
  * The rows come from the composed `copera` profile (dsh-base, dsh-web-app, dsh-copera-app). Only the rows the token
  * path needs are mounted (`llm`, `credentials`, `copera-account`, `llm-copera`); the credentials row is pointed at a
  * temporary file, and package names map to Loader builtins so the spec does not depend on built `lib/` output.
+ *
+ * The profile's `web` and `web-search-copera` rows are booted the same way, with the search endpoint pointed at a
+ * local fake of DuckDuckGo's HTML endpoint.
  */
 
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -23,6 +26,8 @@ import * as Credentials from '@deepseek-ai/dsh-credentials-local'
 import * as Llm from '@deepseek-ai/dsh-llm'
 import { BlockAssembler, createUserMessage, type FinishReason } from '@deepseek-ai/dsh-llm'
 import * as LlmCopera from '@deepseek-ai/dsh-llm-copera'
+import * as Web from '@deepseek-ai/dsh-web'
+import * as WebSearchCopera from '@deepseek-ai/dsh-web-search-copera'
 import { PROFILE_TEMPLATES } from '@deepseek-ai/dsh-official-bundles'
 
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks() })
@@ -214,5 +219,60 @@ describe('copera profile account and model wiring', () => {
     expect(finish.kind === 'error' ? finish.failure.code : undefined).toBe('AUTH')
     expect(api.refreshes).toEqual([])
     expect(api.completions).toEqual([])
+  })
+})
+
+describe('copera profile web search wiring', () => {
+  const RESULTS_PAGE = [
+    '<div class="result results_links web-result">',
+    '<a rel="nofollow" class="result__a" href="https://copera.ai/">Copera</a>',
+    '<a class="result__snippet" href="https://copera.ai/">The <b>Copera</b> workspace.</a>',
+    '</div>',
+  ].join('')
+
+  it('selects the DuckDuckGo provider for web search and sends the product agent', async () => {
+    const requests: Array<{ userAgent: string | undefined; body: string }> = []
+    const server = createServer((req, res) => {
+      let body = ''
+      req.setEncoding('utf8')
+      req.on('data', (chunk: string) => { body += chunk })
+      req.on('end', () => {
+        requests.push({ userAgent: req.headers['user-agent'], body })
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(RESULTS_PAGE)
+      })
+    })
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    onTestFinished(async () => {
+      const closed = once(server, 'close')
+      server.close()
+      server.closeAllConnections()
+      await closed
+    })
+    const address = server.address()
+    if (address === null || typeof address === 'string') throw new Error('missing fake address')
+    vi.stubEnv('DSH_COPERA_PRODUCT_VERSION', '9.9.9')
+
+    const modules = { web: Web, 'web-search-copera': WebSearchCopera } as const
+    const profile = coperaProfileRows()
+    const rows = Object.keys(modules).map((id) => {
+      const row = profile.find(candidate => candidate.id === id)
+      expect(row?.disabled, `copera profile row ${id}`).toBeUndefined()
+      const config = id === 'web-search-copera'
+        ? { ...(row?.config as object), endpoint: `http://127.0.0.1:${String(address.port)}/html/` }
+        : row?.config
+      return { id, name: `cordis:${id}`, config }
+    })
+    const ctx = new Context()
+    onTestFinished(() => ctx.fiber.dispose())
+    ctx.baseUrl = 'file:///'
+    await ctx.plugin(Loader).await()
+    for (const [id, module] of Object.entries(modules)) ctx.loader.builtins[id] = module
+    await ctx.loader.root.update(rows)
+    await ctx.loader.await()
+
+    const result = await ctx.web.search({ query: 'Copera AI' })
+    expect(result.sources).toEqual([{ url: 'https://copera.ai/', title: 'Copera', snippet: 'The Copera workspace.' }])
+    expect(requests).toEqual([{ userAgent: 'Mozilla/5.0 copera-code/9.9.9', body: 'q=Copera+AI' }])
   })
 })

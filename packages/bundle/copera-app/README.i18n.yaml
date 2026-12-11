@@ -21,14 +21,14 @@
   en: 372ea78c7580a2f1
   zh: a19c0d7a14f81ee5
 /deepseek-ai-dsh-copera-app/use-this-package/what-you-get:
-  en: 72a971a6862ff6e3
-  zh: e3824524a21d7559
+  en: a1c693e0dc35a01c
+  zh: 4c7606809d6cbdb9
 /deepseek-ai-dsh-copera-app/use-this-package/product-lock:
   en: 366a228acaacbc9b
   zh: 463bef47184ad305
 /deepseek-ai-dsh-copera-app/understand-the-implementation:
-  en: a363e9ff8a0c2805
-  zh: 19a431325331f271
+  en: 947a67ca80ee5521
+  zh: c7abc0154bfedbcf
 /deepseek-ai-dsh-copera-app/further-exploration:
   en: ff25a03b6656432e
   zh: 2c4f7fa085ef28c3
@@ -47,16 +47,16 @@
 /deepseek-ai-dsh-copera-app/model-experience/copera-code-persona/kv-cache-effect:
   en: 2fb555c2ec011575
   zh: 9d995ecd6f595dec
-/deepseek-ai-dsh-copera-app/model-experience/web-search-tool-removed:
-  en: 4ec82962d318d746
-  zh: ee86c19c5338a023
-/deepseek-ai-dsh-copera-app/model-experience/web-search-tool-removed/what-the-model-sees:
-  en: 9083ef7e216160ea
-  zh: 345138ee48a972a0
-/deepseek-ai-dsh-copera-app/model-experience/web-search-tool-removed/token-effect:
-  en: cc21271b0c658158
-  zh: 1b3ff434ea168004
-/deepseek-ai-dsh-copera-app/model-experience/web-search-tool-removed/kv-cache-effect:
+/deepseek-ai-dsh-copera-app/model-experience/web-search-through-duckduckgo:
+  en: 4f1a7c87c9abf4ab
+  zh: e49142b8ecaaf80e
+/deepseek-ai-dsh-copera-app/model-experience/web-search-through-duckduckgo/what-the-model-sees:
+  en: 678c6b0ad73f6da9
+  zh: 393c8886872b816d
+/deepseek-ai-dsh-copera-app/model-experience/web-search-through-duckduckgo/token-effect:
+  en: e5b9b887194776c7
+  zh: 867d46f51890350d
+/deepseek-ai-dsh-copera-app/model-experience/web-search-through-duckduckgo/kv-cache-effect:
   en: ed994ff29744aac7
   zh: da1d08adb1e8251f
 /deepseek-ai-dsh-copera-app/model-experience/plugin-manager-tool-removed:

@@ -159,6 +159,22 @@
   config:
     userAgent: !!js "'copera-code/' + (process.env.DSH_COPERA_PRODUCT_VERSION || 'unknown') + ' (+https://github.com/Copera-ai/copera-code)'"
 
+# Keyless web search: the DeepSeek search providers are off above, so
+# web-search-copera serves `web_search` through DuckDuckGo's HTML endpoint. The
+# `web` row restates its dsh-base `fetchProvider` and pins the search provider.
+# DuckDuckGo challenges agents that do not start with `Mozilla/5.0`, so the
+# product token follows it.
+- id: web
+  config:
+    fetchProvider: http
+    searchProvider: duckduckgo
+
+- insert:
+    - id: web-search-copera
+      name: '@deepseek-ai/dsh-web-search-copera'
+      config:
+        userAgent: !!js "'Mozilla/5.0 copera-code/' + (process.env.DSH_COPERA_PRODUCT_VERSION || 'unknown')"
+
 - id: ui-theme
   config:
     preference: dark
