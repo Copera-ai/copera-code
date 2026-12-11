@@ -31,7 +31,9 @@ struct ApplicationCatalogSnapshot: Sendable {
 }
 @MainActor enum ApplicationCatalog {
     static func snapshot() -> ApplicationCatalogSnapshot {
-        let apps = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }.map { app in
+        // COPERA: an application that is quitting or not yet launched reports pid -1; it has no process to observe or
+        // control, and one such entry made the bridge reject the whole listApps result.
+        let apps = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated && $0.processIdentifier > 0 }.map { app in
             ApplicationInfo(pid: app.processIdentifier, name: app.localizedName, bundleID: app.bundleIdentifier,
                             path: app.bundleURL?.path, executablePath: app.executableURL?.path, regular: app.activationPolicy == .regular)
         }
