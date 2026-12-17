@@ -1,28 +1,25 @@
 /** Bounded PowerShell 7 public-key verification batches; every output row must match its requested file. */
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+import { WINDOWS_SIGNATURE_FIELDS, parseWindowsSignature } from './windows-signature-identity.mjs'
 import { scrubWindowsSigningEnvironment } from './windows-sign.mjs'
 
-const command = '$ErrorActionPreference="Stop"; [Console]::InputEncoding=[System.Text.UTF8Encoding]::new(); [Console]::OutputEncoding=[System.Text.UTF8Encoding]::new(); Import-Module "$PSHOME/Modules/Microsoft.PowerShell.Security/Microsoft.PowerShell.Security.psd1" -ErrorAction Stop; Import-Module "$PSHOME/Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1" -ErrorAction Stop; $files=[Console]::In.ReadToEnd()|ConvertFrom-Json; foreach($file in $files){ $s=Get-AuthenticodeSignature -LiteralPath $file; [pscustomobject]@{path=$file;status=[string]$s.Status;timestamped=($null -ne $s.TimeStamperCertificate);thumbprint=$s.SignerCertificate.Thumbprint}|ConvertTo-Json -Compress }'
+const command = '$ErrorActionPreference="Stop"; [Console]::InputEncoding=[System.Text.UTF8Encoding]::new(); [Console]::OutputEncoding=[System.Text.UTF8Encoding]::new(); Import-Module "$PSHOME/Modules/Microsoft.PowerShell.Security/Microsoft.PowerShell.Security.psd1" -ErrorAction Stop; Import-Module "$PSHOME/Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1" -ErrorAction Stop; $files=[Console]::In.ReadToEnd()|ConvertFrom-Json; foreach($file in $files){ $s=Get-AuthenticodeSignature -LiteralPath $file; [pscustomobject]@{path=$file;' + WINDOWS_SIGNATURE_FIELDS + '}|ConvertTo-Json -Compress }'
 
 /**
  * Reject missing, duplicated, reordered or malformed file results.
  * @param {string} stdout Newline-delimited signature records.
  * @param {string} stderr Process diagnostics; any content rejects the batch.
  * @param {readonly string[]} files Exact requested order.
- * @returns {Array<{status: string, timestamped: boolean, thumbprint: string|null}>} Complete signature results.
+ * @returns {import('./windows-runtime-signature.mjs').WindowsRuntimeSignature[]} Complete signature results.
  */
 export function parseSignatureRows(stdout, stderr, files) {
   const rows = stdout.trim().split(/\r?\n/u)
   if (stderr || rows.length !== files.length) throw new Error('Windows signature batch: incomplete inspection output')
   return rows.map((row, index) => {
     const value = JSON.parse(row)
-    if (value === null || typeof value !== 'object' || value.path !== files[index]
-      || typeof value.status !== 'string' || typeof value.timestamped !== 'boolean'
-      || !(value.thumbprint === null || typeof value.thumbprint === 'string' && /^[A-F\d]{40}$/iu.test(value.thumbprint))) {
-      throw new Error(`Windows signature batch: invalid inspection output: ${files[index]}`)
-    }
-    return { status: value.status, timestamped: value.timestamped, thumbprint: value.thumbprint }
+    if (value?.path !== files[index]) throw new Error(`Windows signature batch: invalid inspection output: ${files[index]}`)
+    return parseWindowsSignature(value, files[index])
   })
 }
 
@@ -40,7 +37,7 @@ async function inspectBatch(files) {
 /**
  * Inspect every file through at most four processes, draining failures before returning.
  * @param {readonly string[]} files Materialized PE paths in stable order.
- * @returns {Promise<Array<{status: string, timestamped: boolean, thumbprint: string|null}>>} One result per input.
+ * @returns {Promise<import('./windows-runtime-signature.mjs').WindowsRuntimeSignature[]>} One result per input.
  */
 export async function inspectSignaturesBatched(files) {
   const signatures = []

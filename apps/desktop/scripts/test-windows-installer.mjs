@@ -7,7 +7,9 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { createWindowsTokenSigner, installWindowsNsisBootstrapSigner, scrubWindowsSigningEnvironment } from './windows-sign.mjs'
+import { createWindowsReleaseSigning } from './windows-signing-provider.mjs'
+import { preflightWindowsSigning } from './windows-signing-preflight.ts'
+import { installWindowsNsisBootstrapSigner, scrubWindowsSigningEnvironment } from './windows-sign.mjs'
 import { loadDesktopPackageEnvironment } from './desktop-package-environment.mjs'
 import { createPackagingRun } from './packaging-run.mjs'
 import { productIdentity } from './product-identity.mjs' // COPERA: product artifact and application names.
@@ -35,15 +37,14 @@ const previousEnvironment = { ...process.env }
 const signingEnvironment = process.argv.includes('--signed') ? loadDesktopPackageEnvironment('win32') : {}
 const signingRun = process.argv.includes('--signed')
   ? createPackagingRun(join(output, 'packaging-runs'), { target: 'installer-test' }) : undefined
-const sign = process.argv.includes('--signed') ? createWindowsTokenSigner({
-  certificateFile: signingEnvironment.DSH_DESKTOP_WINDOWS_CER_FILE,
-  signTool: signingEnvironment.DSH_DESKTOP_WINDOWS_SIGNTOOL,
-  tokenPin: signingEnvironment.DSH_DESKTOP_WINDOWS_TOKEN_PIN,
-  keyContainer: signingEnvironment.DSH_DESKTOP_WINDOWS_KEY_CONTAINER,
-  runDirectory: signingRun.directory,
-}) : undefined
 let succeeded = false
 try {
+  if (signingRun && signingEnvironment.DSH_DESKTOP_WINDOWS_SIGNING_PROVIDER === 'azure') {
+    await preflightWindowsSigning({ environment: signingEnvironment, runDirectory: signingRun.directory })
+  }
+  const sign = signingRun ? createWindowsReleaseSigning({
+    ...signingEnvironment, DSH_DESKTOP_PACKAGING_RUN_DIR: signingRun.directory,
+  }).sign : undefined
   Object.assign(process.env, {
     DSH_DESKTOP_APP_ID: `${productIdentity.appId}.installertest.n${id}`,
     DSH_DESKTOP_TARGET_PLATFORM: 'win32', DSH_DESKTOP_TARGET_ARCH: 'x64',

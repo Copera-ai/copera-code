@@ -2,7 +2,7 @@
  * Signed Copera Code Desktop packages ship Computer Use, so their packaging requires the native helper to be staged in
  * the provider package before the runtime is packed: on macOS the notarized applications from `scripts/cua-helper`,
  * signed by the same Developer ID team as the app; on Windows the published helper, which packaging then signs with
- * the EV token like every other Windows executable of the runtime.
+ * the selected Windows release signer before sealing the runtime.
  */
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'

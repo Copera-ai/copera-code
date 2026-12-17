@@ -45,6 +45,24 @@ export function createWindowsTokenSigner(options: {
 ) => Promise<void>
 
 /**
+ * Resolve a local SignTool executable before any signing request.
+ * @param value File-owned SignTool path.
+ * @returns Canonical executable path.
+ */
+export function resolveSignTool(value: string | undefined): string
+
+/**
+ * Serialize SHA-256 signing and reject queued tasks after the first failure.
+ * @param options Supervised run and verified-copy preservation.
+ * @param sign Sign and verify one target.
+ * @returns Signing hook for runtime and builder stages.
+ */
+export function serialWindowsSigner(
+  options: { runDirectory?: string; preserveSignature?: (path: string) => Promise<boolean> },
+  sign: (configuration: Parameters<ReturnType<typeof createWindowsTokenSigner>>[0], runDirectory: string) => Promise<void>,
+): ReturnType<typeof createWindowsTokenSigner>
+
+/**
  * Remove inherited credentials before starting a signing-related subprocess.
  *
  * @param environment Parent environment.

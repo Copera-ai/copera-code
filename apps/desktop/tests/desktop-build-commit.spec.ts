@@ -80,6 +80,14 @@ describe('desktop toolchain preflight', () => {
     expect(failures.find(failure => failure.tool === 'pwsh')?.detail).toContain('PowerShell 7')
   })
 
+  it('reports a missing Azure CLI only when the Azure provider is selected', async () => {
+    const empty = await mkdtemp(join(tmpdir(), 'dsh-no-azure-cli-'))
+    directories.push(empty)
+    const failures = await probeDesktopToolchain('win32', { PATH: empty, DSH_DESKTOP_WINDOWS_SIGNING_PROVIDER: 'azure' })
+    expect(failures.find(failure => failure.tool === 'az')?.detail).toContain('Azure CLI')
+    expect((await probeDesktopToolchain('win32', { PATH: empty })).some(failure => failure.tool === 'az')).toBe(false)
+  })
+
   it.skipIf(process.platform !== 'win32')('accepts the Windows Authenticode toolchain', async () => {
     const failures = await probeDesktopToolchain('win32', process.env)
     expect(failures.filter(failure => failure.tool === 'pwsh')).toEqual([])

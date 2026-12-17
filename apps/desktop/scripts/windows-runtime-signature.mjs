@@ -3,29 +3,28 @@ import { execFile } from 'node:child_process'
 import { lstat, open, readdir, readFile, realpath } from 'node:fs/promises'
 import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { promisify } from 'node:util'
+import { WINDOWS_SIGNATURE_FIELDS, parseWindowsSignature, matchesWindowsSignature } from './windows-signature-identity.mjs'
 import { scrubWindowsSigningEnvironment } from './windows-sign.mjs'
 import { recordPackagingEvent } from './packaging-run.mjs'
 import { inspectSignaturesBatched } from './windows-signature-batch.mjs'
 import { packagingStep } from './packaging-step.mjs'
 
+/** COPERA: path under both the prepared dsh tree and its unpacked copy in the app. */
+export const WINDOWS_CUA_HELPER = 'node_modules/@deepseek-ai/dsh-cua-windows/native/bin/win-x64/dsh-cua-windows.exe'
+
 /**
  * Read Windows trust, timestamp and signer identity using PowerShell 7's bundled modules, without accessing the private key.
  * @param {string} path File to inspect.
- * @returns {Promise<{status: string, timestamped: boolean, thumbprint: string | null}>} Authenticode verification result.
+ * @returns {Promise<import('./windows-runtime-signature.mjs').WindowsRuntimeSignature>} Authenticode verification result.
  */
 export async function inspectWindowsRuntimeSignature(path) {
   const { stdout, stderr } = await promisify(execFile)('pwsh', ['-NoProfile', '-NonInteractive', '-Command',
-    '$ErrorActionPreference="Stop"; [Console]::OutputEncoding=[System.Text.UTF8Encoding]::new(); Import-Module "$PSHOME/Modules/Microsoft.PowerShell.Security/Microsoft.PowerShell.Security.psd1" -ErrorAction Stop; Import-Module "$PSHOME/Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1" -ErrorAction Stop; $s=Get-AuthenticodeSignature -LiteralPath $env:DSH_RUNTIME_VERIFY_FILE; [pscustomobject]@{status=[string]$s.Status;timestamped=($null -ne $s.TimeStamperCertificate);thumbprint=$s.SignerCertificate.Thumbprint}|ConvertTo-Json -Compress'], {
+    '$ErrorActionPreference="Stop"; [Console]::OutputEncoding=[System.Text.UTF8Encoding]::new(); Import-Module "$PSHOME/Modules/Microsoft.PowerShell.Security/Microsoft.PowerShell.Security.psd1" -ErrorAction Stop; Import-Module "$PSHOME/Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1" -ErrorAction Stop; $s=Get-AuthenticodeSignature -LiteralPath $env:DSH_RUNTIME_VERIFY_FILE; [pscustomobject]@{' + WINDOWS_SIGNATURE_FIELDS + '}|ConvertTo-Json -Compress'], {
     env: { ...scrubWindowsSigningEnvironment(process.env), DSH_RUNTIME_VERIFY_FILE: path },
     encoding: 'utf8', windowsHide: true, timeout: 60_000, maxBuffer: 64 * 1024,
   })
-  const value = JSON.parse(stdout)
-  if (stderr || typeof value !== 'object' || value === null || typeof value.status !== 'string'
-    || typeof value.timestamped !== 'boolean'
-    || !(value.thumbprint === null || typeof value.thumbprint === 'string' && /^[A-F\d]{40}$/iu.test(value.thumbprint))) {
-    throw new Error(`Windows code: invalid signature inspection: ${path}`)
-  }
-  return { status: value.status, timestamped: value.timestamped, thumbprint: value.thumbprint }
+  if (stderr) throw new Error(`Windows code: invalid signature inspection: ${path}`)
+  return parseWindowsSignature(JSON.parse(stdout), path)
 }
 
 /**
@@ -131,12 +130,16 @@ async function inspectWindowsCodeBatch(files, inspect) {
  * Preserve valid signatures and sign unsigned PE files with a supervised signer.
  * @param {string} root - Owned final runtime directory.
  * @param {import('./windows-runtime-signature.mjs').WindowsCodeSigningOptions} options - Supervised signer, certificate identity, audit sink.
- * @returns {Promise<void>} Resolves after bounded cache restores, batched target verification and sequential hardware signing; failures drain active work before rejecting.
+ * @returns {Promise<void>} Resolves after bounded cache restores, batched target verification and sequential signing. Failures drain active work before rejecting.
  */
 export async function signWindowsCode(root, options) {
   const inspect = options.inspect ?? inspectWindowsRuntimeSignature
   const files = await windowsRuntimeCode(root)
   if (files.length === 0) throw new Error('Windows code: no Windows code found')
+  const required = new Set(options.releaseFiles)
+  for (const path of required) {
+    if (!files.includes(path)) throw new Error(`Windows code: missing required release executable: ${path}`)
+  }
   const unsigned = []
   const signatures = await inspectWindowsCode(files, inspect)
   for (const [index, path] of files.entries()) {
@@ -144,13 +147,16 @@ export async function signWindowsCode(root, options) {
     options.record({ type: 'windows-code-signature', path, ...signature })
     if (signature.status === 'NotSigned') unsigned.push(path)
     else if (signature.status !== 'Valid') throw new Error(`Windows code: refusing ${signature.status} signature: ${path}`)
+    else if (required.has(path) && !matchesWindowsSignature(signature, options)) {
+      throw new Error(`Windows code: expected the timestamped release signature: ${path}`)
+    }
   }
   options.record({ type: 'windows-code-signing-plan', files: files.length, unsigned: unsigned.length })
   async function verifySigned(paths) {
     const verified = await inspectWindowsCode(paths, inspect)
     for (const [index, path] of paths.entries()) {
       const signature = verified[index]
-      if (signature.status !== 'Valid' || !signature.timestamped || signature.thumbprint?.toUpperCase() !== options.thumbprint.toUpperCase()) {
+      if (!matchesWindowsSignature(signature, options)) {
         throw new Error(`Windows code: signing verification failed: ${path}`)
       }
       options.record({ type: 'windows-code-signature-verified', path, ...signature })

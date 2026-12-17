@@ -31,10 +31,10 @@ export async function normalizeWindowsSignature(path, signTool, environment) {
 }
 
 /**
- * Sign once, timestamp fresh copies at most three times, then atomically replace the unchanged input.
+ * Publish a verified single-pass signature or complete a hardware signature with bounded timestamp retries.
  * @param {string} path Exclusively owned build file; storage must be trusted.
- * @param {import('./windows-timestamp.mjs').WindowsTimestampOptions} options Verified hardware signer and credential-free public operations.
- * @returns {Promise<void>} Resolves only after complete signature, exact normalized bytes and committed-byte verification.
+ * @param {import('./windows-timestamp.mjs').WindowsTimestampOptions | import('./windows-timestamp.mjs').WindowsCombinedSigningOptions} options Supervised signing and verification.
+ * @returns {Promise<void>} Resolves only after signature and committed-byte verification.
  */
 export async function completeWindowsSignature(path, options) {
   const original = await digest(path)
@@ -51,6 +51,24 @@ export async function completeWindowsSignature(path, options) {
     await copyFile(path, raw)
     if (await digest(raw) !== original) throw new Error('Windows timestamp: input changed during staging')
     options.record({ type: 'signature-staging', path, stagedPath: raw })
+    async function publish(candidate, expected) {
+      if (await digest(path) !== original) throw new Error('Windows timestamp: input changed before publication')
+      publication = await mkdtemp(toNamespacedPath(join(dirname(path), '.complete-signature-')))
+      const ready = join(publication, `ready${extension}`)
+      await copyFile(candidate, ready)
+      if (await digest(ready) !== expected || await digest(path) !== original) throw new Error('Windows timestamp: input changed before publication')
+      await rename(ready, path)
+      if (await digest(path) !== expected) throw new Error('Windows timestamp: committed bytes changed')
+    }
+    if (options.signAndTimestamp) {
+      await options.signAndTimestamp(raw)
+      const expected = await digest(raw)
+      await options.verify(raw)
+      await publish(raw, expected)
+      options.record({ type: 'azure-signature-success', path })
+      completed = true
+      return
+    }
     await options.sign(raw)
     const frozen = await digest(raw)
     await copyFile(raw, normalized)
@@ -77,14 +95,8 @@ export async function completeWindowsSignature(path, options) {
       await copyFile(candidate, normalized)
       await options.normalize(normalized)
       if (await digest(normalized) !== baseline) throw new Error('Windows timestamp: signing content changed')
-      if (await digest(raw) !== frozen || await digest(path) !== original) throw new Error('Windows timestamp: input changed before publication')
-      const expected = await digest(candidate)
-      publication = await mkdtemp(toNamespacedPath(join(dirname(path), '.complete-signature-')))
-      const ready = join(publication, `ready${extension}`)
-      await copyFile(candidate, ready)
-      if (await digest(ready) !== expected || await digest(path) !== original) throw new Error('Windows timestamp: input changed before publication')
-      await rename(ready, path)
-      if (await digest(path) !== expected) throw new Error('Windows timestamp: committed bytes changed')
+      if (await digest(raw) !== frozen) throw new Error('Windows timestamp: input changed before publication')
+      await publish(candidate, await digest(candidate))
       options.record({ type: 'timestamp-success', path, attempt })
       completed = true
       return

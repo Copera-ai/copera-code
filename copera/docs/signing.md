@@ -55,7 +55,7 @@ The Desktop profile starts with `COPERA_DESKTOP_BUNDLES` (`packages/util/officia
 |---|---|---|
 | Helper | `Copera Code Computer Use.app`, bundle ID `ai.copera.code.computer-use` (development builds: `Copera Code Computer Use Dev.app`, `ai.copera.code.computer-use.dev`), both architectures, inside `Copera Code.app/Contents/Resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/darwin-<arch>/<digest>/` | `dsh-cua-windows.exe` (file description "Copera Code Computer Use") with its .NET runtime files, under `resources\app.asar.unpacked\dsh\node_modules\@deepseek-ai\dsh-cua-windows\native\bin\win-x64\` |
 | Installed copy and service | LaunchServices cannot open an app nested in another `.app`, so the helper copies itself to `~/Library/Application Support/Copera Code/Computer Use/<digest>/` and runs from there; socket directory `/tmp/copera-cua-<uid>` | runs in place; named pipe `copera-cua-<scope>-<digest>` |
-| Signature | Developer ID of the same team as the app, hardened runtime, notarized and stapled **before** packaging; Desktop packaging does not re-sign it (`apps/desktop/scripts/macos-runtime.ts`) | signed by Desktop packaging with the EV token, like every other executable of the runtime |
+| Signature | Developer ID of the same team as the app, hardened runtime, notarized and stapled **before** packaging; Desktop packaging does not re-sign it (`apps/desktop/scripts/macos-runtime.ts`) | signed with the Windows release signer before packaging seals the runtime |
 | Permissions | Accessibility and Screen Recording, granted to "Copera Code Computer Use". A different signing team or bundle ID resets the grants | none |
 
 The helper must be staged in its provider package before a signed package is built; a signed `package:desktop:*` run (and its `--check`) stops at the `computer-use-helper` step otherwise (`scripts/copera/desktop-cua-helper.ts`). On macOS, run from the repository root with the same `.env.macos` as the app:
@@ -200,10 +200,25 @@ pnpm --dir apps/desktop run verify:mac-signature -- "apps/desktop/.desktop-build
 
 ## Windows
 
-Requirements:
+Use Windows x64 with the [Windows build tools](#unsigned-build-on-windows-x64). Publish the [Computer Use helper](#computer-use) with .NET 10 before checking a signed build. Configure one provider in `apps/desktop/.env.windows` or the machine preset’s `secrets/windows-signing.env`. The same provider signs the runtimes, Computer Use helper, app, NSIS tools, uninstaller and installer.
 
-- A Windows x64 machine (see the host table above) with PowerShell 7 (`pwsh`) on `PATH` and the Visual Studio C++ build tools, which the toolchain preflight checks.
-- An EV code-signing certificate on a SafeNet USB hardware token, the SafeNet client software, and a SafeNet-compatible `signtool.exe`. The private key never leaves the token.
+### Azure Artifact Signing
+
+Use the same x64 Windows SDK SignTool, [Artifact Signing client](https://learn.microsoft.com/en-us/azure/artifact-signing/how-to-signing-integrations) and Azure CLI login as the Copera Windows app. Keep the DLL beside its companion files. Copy the actual path values of `SIGNTOOL_PATH` and `AZURE_SIGNING_DLIB_PATH` from that setup into the two path settings below. The paths shown are examples. Leave `DSH_DESKTOP_WINDOWS_CER_FILE`, `DSH_DESKTOP_WINDOWS_KEY_CONTAINER` and `DSH_DESKTOP_WINDOWS_TOKEN_PIN` empty.
+
+```dotenv
+DSH_DESKTOP_WINDOWS_SIGNING_PROVIDER=azure
+DSH_DESKTOP_WINDOWS_SIGNTOOL="C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\signtool.exe"
+DSH_DESKTOP_WINDOWS_AZURE_DLIB="C:\Program Files (x86)\Microsoft\ArtifactSigningClientTools\bin\Azure.CodeSigning.Dlib.dll"
+```
+
+The [public metadata](../../apps/desktop/config/windows-packaging/azure-signing.json) selects Copera’s East US `copera-public` profile and Azure CLI credentials. Use `az login` as the Windows packaging user with the Artifact Signing Certificate Profile Signer role on that profile. Keep credentials in the CLI cache. Never put tokens or client secrets in the settings file.
+
+`pnpm run package:desktop:win:x64 --check` checks local paths, CLI availability, toolchain and helper without requesting signatures. The full command without `--check` signs a private probe before compiling. [Signing and verification](../../apps/desktop/windows-signing/README.md#signing-configuration) must succeed before packaging can produce a release record. Confirm the app, helper and installer publisher against the approved Copera profile on Windows using the [verification steps](release-signing-handoff.md#windows-signed).
+
+### SafeNet EV token
+
+Omit `DSH_DESKTOP_WINDOWS_SIGNING_PROVIDER` or set it to `safenet`. Leave `DSH_DESKTOP_WINDOWS_AZURE_DLIB` empty. Install the SafeNet client and keep the EV token attached and unlocked throughout signing.
 
 | Variable | Rule |
 |---|---|
@@ -212,9 +227,9 @@ Requirements:
 | `DSH_DESKTOP_WINDOWS_KEY_CONTAINER` | SafeNet private-key container name; no quotes or line breaks. |
 | `DSH_DESKTOP_WINDOWS_TOKEN_PIN` | SafeNet Token Password; no `]`, quotes, or line breaks. Stored in plaintext in the settings file, so restrict that file's access. |
 
-Before packaging, publish the Computer Use helper as described in [Computer use](#computer-use); packaging signs it with the token.
+### Shared Windows settings
 
-Optional tuning variables are `DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_DIR`, `DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_CONCURRENCY`, `DSH_DESKTOP_WINDOWS_PACK_CONCURRENCY`, and `DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL`. `DSH_DESKTOP_WINDOWS_SIGN_TARGET`, `DSH_DESKTOP_WINDOWS_SIGN_APPEND`, and `DSH_DESKTOP_PACKAGING_RUN_DIR` are set by the packaging scripts for the signing process; do not set them. Signing is SHA-256 with a timestamp, serial on the token, and stops on the first failure. The token must be attached and unlocked by the person running the command for the whole run.
+Optional tuning variables are `DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_DIR`, `DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_CONCURRENCY`, `DSH_DESKTOP_WINDOWS_PACK_CONCURRENCY`, and `DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL`. `DSH_DESKTOP_WINDOWS_SIGN_TARGET`, `DSH_DESKTOP_WINDOWS_SIGN_APPEND`, and `DSH_DESKTOP_PACKAGING_RUN_DIR` are set by the packaging scripts for the signing process; do not set them. Both providers sign serially with SHA-256 and a timestamp. A failure stops the run.
 
 ## Open decisions
 

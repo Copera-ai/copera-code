@@ -175,6 +175,20 @@ it('requires one signing preflight before building, then records only the comple
   expect(record.publicUrl).toBe('https://updates.example.com/copera-code/0123456789abcdef0123456789abcdef/win-x64/')
 })
 
+it('forwards Azure settings only to the probe, runtime signers and non-publishing builder', async () => {
+  const { run } = supervisor()
+  const azure = { DSH_DESKTOP_WINDOWS_SIGNING_PROVIDER: 'azure', DSH_DESKTOP_WINDOWS_SIGNTOOL: 'signtool.exe',
+    DSH_DESKTOP_WINDOWS_AZURE_DLIB: 'Azure.CodeSigning.Dlib.dll' }
+  const { DSH_DESKTOP_WINDOWS_TOKEN_PIN: _pin, ...base } = environment
+  await packageTarget(parseDesktopPackageInvocation(['win-x64'], 'win32', 'x64'), { ...base, ...azure }, run)
+  const signing = run.run.mock.calls.filter(([, , , { env }]) => Object.keys(azure).some(name => env[name] !== undefined))
+  expect(signing.map(([stage]) => stage)).toEqual([
+    'preflight:windows-signing', 'run sign:primary-runtime', 'run sign:primary-runtime --dsh',
+    'exec electron-builder --config electron-builder.config.mjs --win --x64 --publish never',
+  ])
+  for (const [, , , { env }] of signing) expect(env).toMatchObject(azure)
+})
+
 it('initializes shared storage only after acquiring the preflight stage lock', async () => {
   const { run } = supervisor()
   vi.mocked(withWindowsSigningStage).mockImplementationOnce(async (_options, operation) => {

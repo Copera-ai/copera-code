@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { readDesktopPackageSettings as readSettings } from './desktop-file-settings.mjs'
 import { resolveDesktopAppId, resolveMacOSNotarizationEnvironment, resolveMacOSSigningEnvironment, resolveNpmRegistry } from './desktop-release-environment.mjs'
 import { resolveDesktopAutoUpdateConfig } from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
-import { createWindowsTokenSigner } from './windows-sign.mjs'
+import { WINDOWS_SIGNING_FIELDS, resolveWindowsSigningProvider } from './windows-signing-provider.mjs'
 import { desktopPolicyConfigured, resolveDesktopPolicyEnvironment } from './desktop-policy-environment.mjs'
 import { validateMacOSSignatureCacheDirectory } from './macos-signature-cache-directory.mjs'
 import { resolveMacOSPackageSettings } from './macos-package-settings.mjs'
@@ -18,7 +18,6 @@ import { desktopUpdatesEnabled, productIdentity } from './product-identity.mjs' 
 const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
 // COPERA: DSH_DESKTOP_UPDATES is a file-owned release setting like the other DSH_DESKTOP_* switches.
 const SHARED_SETTING = /^(?:DSH_DESKTOP_(?:APP_ID|UPDATES|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_RELEASE_ID|DOWNLOAD_PROD_EO_ZONE_ID|DOWNLOAD_(?:TEST|PROD)_(?:ORIGIN|COS_BUCKET|COS_SECRET_ID|COS_SECRET_KEY))$/u
-const WINDOWS_SETTING = /^DSH_DESKTOP_WINDOWS_(?:CER_FILE|SIGNTOOL|KEY_CONTAINER|TOKEN_PIN|SIGNATURE_CACHE_DIR|SIGNATURE_CACHE_CONCURRENCY|PACK_CONCURRENCY|COMPRESSION_LEVEL)$/u
 const MACOS_SETTING = /^(?:DSH_DESKTOP_MACOS_(?:SIGNING_IDENTITY|TEAM_ID|SIGNATURE_CACHE_DIR|PACK_CONCURRENCY|ZIP_COMPRESSION_LEVEL|DOWNLOAD_PROXY|NOTARIZATION_PROXY)|APPLE_(?:API_KEY|API_KEY_ID|API_ISSUER|ID|APP_SPECIFIC_PASSWORD|TEAM_ID|KEYCHAIN|KEYCHAIN_PROFILE)|CSC_(?:LINK|KEY_PASSWORD))$/u
 const AMBIENT_RELEASE_SETTING = /^(?:DSH_DESKTOP_(?:APP_ID|UPDATES|AUTO_UPDATE_ENV|MANDATORY_UPDATE_.*|WINDOWS_.*|MACOS_.*)|APPLE_.*|(?:WIN_)?CSC_.*|DOWNLOAD_(?:TEST|PROD)_.*)$/iu
 
@@ -67,12 +66,13 @@ export function loadDesktopPackageEnvironment(platform, environment = process.en
     if (!root || !isAbsolute(root)) throw new Error('desktop package: DSH_PACKAGING_CONFIG_DIR must be an absolute directory')
     path = join(root, 'presets', `${preset}.env`)
   }
-  const platformSetting = platform === 'win32' ? WINDOWS_SETTING : MACOS_SETTING
   const publicPlatformSetting = platform === 'win32'
     ? /^DSH_DESKTOP_WINDOWS_(?:SIGNATURE_CACHE_(?:DIR|CONCURRENCY)|PACK_CONCURRENCY|COMPRESSION_LEVEL)$/u
     : /^DSH_DESKTOP_MACOS_(?:SIGNATURE_CACHE_DIR|PACK_CONCURRENCY|ZIP_COMPRESSION_LEVEL|DOWNLOAD_PROXY|NOTARIZATION_PROXY)$/u
   const settings = readSettings(path, name => preset === undefined
-    ? SHARED_SETTING.test(name) || platformSetting.test(name)
+    ? SHARED_SETTING.test(name) || (platform === 'win32'
+        ? publicPlatformSetting.test(name) || WINDOWS_SIGNING_FIELDS.includes(name)
+        : MACOS_SETTING.test(name))
     : /^(?:DSH_DESKTOP_(?:APP_ID|UPDATES|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_(?:ORIGIN|RELEASE_ID))$/u.test(name) || publicPlatformSetting.test(name))
   if (preset !== undefined) {
     if (settings.DSH_DESKTOP_AUTO_UPDATE_ENV !== preset) throw new Error('desktop package: preset deployment must match its name')
@@ -80,9 +80,12 @@ export function loadDesktopPackageEnvironment(platform, environment = process.en
       const filename = platform === 'win32' ? 'windows-signing.env' : 'macos-signing.env'
       Object.assign(settings, readSettings(join(dirname(dirname(path)), 'secrets', filename),
         name => platform === 'win32'
-          ? /^DSH_DESKTOP_WINDOWS_(?:CER_FILE|SIGNTOOL|KEY_CONTAINER|TOKEN_PIN)$/u.test(name)
+          ? WINDOWS_SIGNING_FIELDS.includes(name)
           : MACOS_SETTING.test(name) && !publicPlatformSetting.test(name)))
     }
+  }
+  if (platform === 'win32' && (options.unsigned || options.prepareOnly)) {
+    for (const name of WINDOWS_SIGNING_FIELDS) delete settings[name]
   }
   if (compression !== undefined && compression !== '') settings.DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL = compression
   if (zipCompression !== undefined) {
@@ -142,13 +145,10 @@ export function validateDesktopPackageEnvironment(environment, target, options =
   if (options.unsigned) return
   if (updates && !options.prepareOnly) resolveDesktopAutoUpdateConfig(environment, target.platform, target.arch)
   if (target.platform === 'win32') {
-    if (!options.prepareOnly) createWindowsTokenSigner({
-      certificateFile: environment.DSH_DESKTOP_WINDOWS_CER_FILE,
-      signTool: environment.DSH_DESKTOP_WINDOWS_SIGNTOOL,
-      tokenPin: environment.DSH_DESKTOP_WINDOWS_TOKEN_PIN,
-      keyContainer: environment.DSH_DESKTOP_WINDOWS_KEY_CONTAINER,
-    })
-    if (!options.prepareOnly) resolveWindowsSignatureCacheDirectory(environment)
+    if (!options.prepareOnly) {
+      resolveWindowsSigningProvider(environment)
+      resolveWindowsSignatureCacheDirectory(environment)
+    }
   } else {
     if (environment.DSH_DESKTOP_MACOS_SIGNATURE_CACHE_DIR !== undefined) validateMacOSSignatureCacheDirectory(environment.DSH_DESKTOP_MACOS_SIGNATURE_CACHE_DIR)
     resolveMacOSSigningEnvironment(environment)

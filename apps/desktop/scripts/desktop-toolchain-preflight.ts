@@ -55,6 +55,13 @@ async function probeWindowsInstallerToolchain(environment: NodeJS.ProcessEnv): P
   catch (error) {
     failures.push({ tool: 'pwsh', detail: `PowerShell 7 with Authenticode support must be available on PATH: ${error instanceof Error ? error.message : String(error)}` })
   }
+  if (environment.DSH_DESKTOP_WINDOWS_SIGNING_PROVIDER === 'azure') {
+    try {
+      await run('where.exe', ['az'], { env: scrubWindowsSigningEnvironment(environment), windowsHide: true, timeout: 20_000 })
+    } catch {
+      failures.push({ tool: 'az', detail: 'Azure Artifact Signing requires the Azure CLI on PATH for the Windows signing account' })
+    }
+  }
   const programFiles = environment['ProgramFiles(x86)']
   const vswhere = programFiles === undefined
     ? undefined

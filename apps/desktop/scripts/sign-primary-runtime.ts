@@ -1,9 +1,8 @@
 /** Sign Windows runtime code before executing it, retaining vendor signatures and fail-stop hardware protection. */
-import { X509Certificate } from 'node:crypto'
 import { readFile, realpath } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { createWindowsTokenSigner } from './windows-sign.mjs'
-import { inspectWindowsRuntimeSignature, signWindowsCode, type WindowsCodeSigningOptions } from './windows-runtime-signature.mjs'
+import { createWindowsReleaseSigning } from './windows-signing-provider.mjs'
+import { inspectWindowsRuntimeSignature, signWindowsCode, WINDOWS_CUA_HELPER, type WindowsCodeSigningOptions } from './windows-runtime-signature.mjs'
 import { createCachedSigner, signatureCacheIdentity } from './windows-signature-cache.mjs'
 import { resolveWindowsPackageSettings } from './windows-package-settings.mjs'
 import { prepareWindowsSignatureCacheDirectory, resolveWindowsSignatureCacheDirectory } from './windows-signature-cache-directory.mjs'
@@ -51,31 +50,29 @@ async function main(): Promise<void> {
   const runDirectory = process.env.DSH_DESKTOP_PACKAGING_RUN_DIR
   if (!runDirectory) throw new Error('primary runtime signing requires a supervised packaging run')
   await readFile(join(runDirectory, 'run.json'))
-  const certificateFile = process.env.DSH_DESKTOP_WINDOWS_CER_FILE
-  if (!certificateFile) throw new Error('primary runtime signing requires the configured certificate')
-  const thumbprint = new X509Certificate(await readFile(certificateFile)).fingerprint.replaceAll(':', '')
   const record = (event: object): void => { recordPackagingEvent(runDirectory, event) }
   try {
     await withWindowsSigningStage({ stage: process.argv.includes('--dsh') ? 'dsh-runtime' : 'primary-runtime', record }, async () => {
       const paths = resolveDesktopTargetBuildPaths()
-      const sign = createWindowsTokenSigner({ certificateFile, signTool: process.env.DSH_DESKTOP_WINDOWS_SIGNTOOL,
-        keyContainer: process.env.DSH_DESKTOP_WINDOWS_KEY_CONTAINER, tokenPin: process.env.DSH_DESKTOP_WINDOWS_TOKEN_PIN })
+      const signing = createWindowsReleaseSigning(process.env)
+      const expected = signing.identity
       const identity = await signatureCacheIdentity([
-        await realpath(certificateFile), await realpath(process.env.DSH_DESKTOP_WINDOWS_SIGNTOOL!),
-        join(import.meta.dirname, 'windows-sign.cmd'), join(import.meta.dirname, 'windows-sign.mjs'),
+        ...await Promise.all(signing.cacheInputs.map(path => realpath(path))),
+        join(import.meta.dirname, 'windows-sign.mjs'), join(import.meta.dirname, 'windows-signature-identity.mjs'),
         join(import.meta.dirname, 'windows-timestamp.mjs'),
       ])
       const cacheRoot = resolveWindowsSignatureCacheDirectory(process.env)
       await prepareWindowsSignatureCacheDirectory(cacheRoot)
-      const cachedSign = createCachedSigner({ root: cacheRoot, identity, thumbprint,
-        sign, inspect: inspectWindowsRuntimeSignature, record })
-      const options = { thumbprint, sign: cachedSign, record,
+      const cachedSign = createCachedSigner({ root: cacheRoot, identity, ...expected,
+        sign: signing.sign, inspect: inspectWindowsRuntimeSignature, record })
+      const options = { ...expected, sign: cachedSign, record,
         cache: { restore: cachedSign.restore, concurrency: signatureCacheConcurrency } }
       record({ type: 'signature-cache-open', root: cachedSign.summary().root, identity })
       try {
         if (process.argv.includes('--dsh')) {
           const version = JSON.parse(await readFile(join(paths.dsh, 'package.json'), 'utf8')).version as string
           await signWindowsDesktopRuntime(paths.dsh, version, { ...options,
+            releaseFiles: [join(paths.dsh, WINDOWS_CUA_HELPER)],
             smoke: descriptor => smokePreparedRuntime(paths.dsh, join(paths.electron, 'electron.exe'), paths.runtime, descriptor),
           })
         } else {
