@@ -1,3 +1,4 @@
+/** Windows signing hooks share a fail-stop queue, private staging and supervised failure records. */
 import { execFile } from 'node:child_process'
 import { X509Certificate } from 'node:crypto'
 import { readFileSync, realpathSync, statSync } from 'node:fs'
@@ -6,13 +7,13 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import wineVmModule from 'app-builder-lib/out/vm/WineVm.js'
+import { isCodeSigningCertificate, windowsCertificatePublisher } from './windows-signature-identity.mjs'
 import { beginWindowsSigningAttempt } from './windows-signing-state.mjs'
 import { completeWindowsSignature, normalizeWindowsSignature } from './windows-timestamp.mjs'
 import { failPackagingRun, recordPackagingEvent } from './packaging-run.mjs'
 
 const execFileAsync = promisify(execFile)
 const { WineVmManager } = wineVmModule
-const CODE_SIGNING_EKU = '1.3.6.1.5.5.7.3.3'
 const NSIS_RUN_AS_INVOKER = 'RunAsInvoker'
 const NSIS_BOOTSTRAP_PATCH = Symbol.for('@deepseek-ai/dsh-desktop/nsis-bootstrap-signing')
 const WINDOWS_SIGN_SCRIPT = 'windows-sign.cmd'
@@ -32,7 +33,7 @@ const WINDOWS_SIGNING_ENVIRONMENT_PREFIX = 'DSH_DESKTOP_WINDOWS_'
 export function scrubWindowsSigningEnvironment(environment) {
   return Object.fromEntries(Object.entries(environment)
     .filter(([name]) => !SENSITIVE_ENVIRONMENT_NAME.test(name)
-      && !name.startsWith(WINDOWS_SIGNING_ENVIRONMENT_PREFIX)))
+      && !name.toUpperCase().startsWith(WINDOWS_SIGNING_ENVIRONMENT_PREFIX)))
 }
 
 function resolveTokenIdentity(input) {
@@ -67,7 +68,7 @@ function resolveCertificateFile(value) {
   catch {
     throw new Error(`Windows code-signing certificate file is missing or invalid: ${candidate}`)
   }
-  if (certificate.ca || !certificate.keyUsage?.includes(CODE_SIGNING_EKU)) {
+  if (!isCodeSigningCertificate(certificate)) {
     throw new Error(`Windows code-signing certificate file must contain a non-CA Code Signing certificate: ${path}`)
   }
   return { path, certificate }
@@ -81,23 +82,20 @@ function resolveCertificateFile(value) {
  */
 export function resolveWindowsUpdatePublisher(certificateFile) {
   const { certificate } = resolveCertificateFile(certificateFile)
-  const subject = certificate.toLegacyObject().subject
-  // These attributes have identical names in OpenSSL and Windows certificate subjects.
-  return ['CN', 'O', 'C'].map((key) => {
-    const value = subject[key]
-    if (typeof value !== 'string' || value.trim() === '') {
-      throw new Error(`Windows update publisher requires one nonempty ${key} certificate attribute`)
-    }
-    const escaped = value.replace(/[\\",;+\x00-\x20]/gu,
-      character => `\\${character.charCodeAt(0).toString(16).padStart(2, '0')}`)
-    return `${key}=${escaped}`
-  }).join(',')
+  const publisher = windowsCertificatePublisher(certificate)
+  if (!publisher) throw new Error('Windows update publisher requires one nonempty CN, O and C certificate attribute')
+  return publisher
 }
 
-function resolveSignTool(value) {
+/**
+ * Resolve a local SignTool executable before any signing request.
+ * @param {string | undefined} value File-owned SignTool path.
+ * @returns {string} Canonical executable path.
+ */
+export function resolveSignTool(value) {
   const candidate = value?.trim()
   if (!candidate) {
-    throw new Error('DSH_DESKTOP_WINDOWS_SIGNTOOL must identify the SafeNet-compatible SignTool executable')
+    throw new Error('DSH_DESKTOP_WINDOWS_SIGNTOOL must identify the SignTool executable')
   }
   let path
   try {
@@ -172,6 +170,69 @@ export function createWindowsTokenSigner(options) {
   const commandInterpreter = options.commandInterpreter
     ?? process.env.ComSpec
     ?? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'cmd.exe')
+  return serialWindowsSigner(options, async (configuration, runDirectory) => {
+    const secrets = [tokenPin]
+    const { inspectWindowsRuntimeSignature: inspect } = await import('./windows-runtime-signature.mjs')
+    const thumbprint = certificate.fingerprint.replaceAll(':', '')
+    await completeWindowsSignature(configuration.path, {
+      thumbprint, inspect, evidenceDirectory: runDirectory,
+      record: event => recordPackagingEvent(runDirectory, event),
+      normalize: path => normalizeWindowsSignature(path, signTool, scrubWindowsSigningEnvironment(process.env)),
+      timestamp: async path => { await execFileAsync(signTool, ['timestamp', '/v', '/tr', 'http://timestamp.digicert.com', '/td', 'sha256', path], {
+        env: scrubWindowsSigningEnvironment(process.env), windowsHide: true, timeout: 60_000,
+      }) },
+      sign: async (path) => {
+        await repairDanglingAuthenticodeDirectory(path)
+        const attempt = beginWindowsSigningAttempt({ runDirectory,
+          stateDirectory: options.stateDirectory, target: path })
+        let result
+        try {
+          const operation = execFileAsync(commandInterpreter, [
+            '/d',
+            '/v:off',
+            '/c',
+            WINDOWS_SIGN_SCRIPT,
+          ], {
+            cwd: WINDOWS_SIGN_SCRIPT_DIRECTORY,
+            env: buildWindowsSigningEnvironment(process.env, {
+              certificateFile,
+              signTool,
+              path,
+              isNest: false,
+              tokenPin,
+              keyContainer,
+            }),
+            windowsHide: true,
+          })
+          attempt.started(operation.child?.pid ?? null)
+          result = await operation
+          const signature = await inspect(path)
+          if (signature.status !== 'Valid' || signature.timestamped || signature.thumbprint?.toUpperCase() !== thumbprint.toUpperCase()) {
+            throw new Error('Windows hardware signing: primary signature verification failed')
+          }
+        }
+        catch (error) {
+          const failure = createRedactedWindowsSigningError(error, path, secrets)
+          attempt.failure(typeof error.code === 'number' || typeof error.code === 'string' ? error.code : null, failure.message)
+          throw failure
+        }
+        attempt.success()
+        const stdout = redactedSigningOutput(result.stdout, secrets)
+        const stderr = redactedSigningOutput(result.stderr, secrets)
+        if (stdout !== '') process.stdout.write(stdout)
+        if (stderr !== '') process.stderr.write(stderr)
+      },
+    })
+  })
+}
+
+/**
+ * Serialize signing hooks, preserving verified runtime copies and refusing later work after a failure.
+ * @param {{runDirectory?: string, preserveSignature?: (path: string) => Promise<boolean>}} options Supervision and copy verification.
+ * @param {(configuration: {path: string, hash: string, isNest: boolean}, runDirectory: string) => Promise<void>} sign Sign and verify one target.
+ * @returns {ReturnType<typeof createWindowsTokenSigner>} SHA-256 signing hook.
+ */
+export function serialWindowsSigner(options, sign) {
   let pending = Promise.resolve()
   return (configuration) => {
     pending = pending.then(async () => {
@@ -180,62 +241,10 @@ export function createWindowsTokenSigner(options) {
       }
       if (configuration.isNest) throw new Error('Windows release signing does not support appended signatures')
       if (await options.preserveSignature?.(configuration.path)) return
-      const secrets = [tokenPin]
       const runDirectory = options.runDirectory ?? process.env.DSH_DESKTOP_PACKAGING_RUN_DIR
-      if (!runDirectory) throw new Error('Windows hardware signing requires a supervised packaging run')
-      const { inspectWindowsRuntimeSignature: inspect } = await import('./windows-runtime-signature.mjs')
-      const thumbprint = certificate.fingerprint.replaceAll(':', '')
-      try {
-        await completeWindowsSignature(configuration.path, {
-          thumbprint, inspect, evidenceDirectory: runDirectory,
-          record: event => recordPackagingEvent(runDirectory, event),
-          normalize: path => normalizeWindowsSignature(path, signTool, scrubWindowsSigningEnvironment(process.env)),
-          timestamp: async path => { await execFileAsync(signTool, ['timestamp', '/v', '/tr', 'http://timestamp.digicert.com', '/td', 'sha256', path], {
-            env: scrubWindowsSigningEnvironment(process.env), windowsHide: true, timeout: 60_000,
-          }) },
-          sign: async (path) => {
-            await repairDanglingAuthenticodeDirectory(path)
-            const attempt = beginWindowsSigningAttempt({ runDirectory,
-              stateDirectory: options.stateDirectory, target: path })
-            let result
-            try {
-              const operation = execFileAsync(commandInterpreter, [
-                '/d',
-                '/v:off',
-                '/c',
-                WINDOWS_SIGN_SCRIPT,
-              ], {
-                cwd: WINDOWS_SIGN_SCRIPT_DIRECTORY,
-                env: buildWindowsSigningEnvironment(process.env, {
-                  certificateFile,
-                  signTool,
-                  path,
-                  isNest: false,
-                  tokenPin,
-                  keyContainer,
-                }),
-                windowsHide: true,
-              })
-              attempt.started(operation.child?.pid ?? null)
-              result = await operation
-              const signature = await inspect(path)
-              if (signature.status !== 'Valid' || signature.timestamped || signature.thumbprint?.toUpperCase() !== thumbprint.toUpperCase()) {
-                throw new Error('Windows hardware signing: primary signature verification failed')
-              }
-            }
-            catch (error) {
-              const failure = createRedactedWindowsSigningError(error, path, secrets)
-              attempt.failure(typeof error.code === 'number' || typeof error.code === 'string' ? error.code : null, failure.message)
-              throw failure
-            }
-            attempt.success()
-            const stdout = redactedSigningOutput(result.stdout, secrets)
-            const stderr = redactedSigningOutput(result.stderr, secrets)
-            if (stdout !== '') process.stdout.write(stdout)
-            if (stderr !== '') process.stderr.write(stderr)
-          },
-        })
-      } catch (error) {
+      if (!runDirectory) throw new Error('Windows release signing requires a supervised packaging run')
+      try { await sign(configuration, runDirectory) }
+      catch (error) {
         failPackagingRun(runDirectory, 'signature-completion-failed')
         throw error
       }

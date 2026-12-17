@@ -1,9 +1,22 @@
+/** Path of the Windows x64 Computer Use helper relative to the application runtime. */
+export const WINDOWS_CUA_HELPER: string
+
 /** Public-key verification result; no hardware authentication is performed. */
 export interface WindowsRuntimeSignature {
   status: string
   timestamped: boolean
   thumbprint: string | null
+  signer?: WindowsPublisherIdentity
 }
+
+/** The stable updater DN and ordered extended key usages shared by renewals of an Azure profile. */
+export interface WindowsPublisherIdentity {
+  publisher: string
+  usages: string
+}
+
+/** SafeNet pins one leaf. Azure binds the run to the verified preflight publisher and profile. */
+export type WindowsSigningIdentity = { thumbprint: string } | { signer: WindowsPublisherIdentity }
 
 /**
  * Read Windows trust, timestamp and signer identity using the engine's bundled modules, without accessing the private key.
@@ -26,11 +39,12 @@ export function preserveWindowsRuntimeSignature(path: string, options: {
 }): Promise<boolean>
 
 /** Supervised signing dependencies shared by all Windows release trees. */
-export interface WindowsCodeSigningOptions {
-  thumbprint: string
+export type WindowsCodeSigningOptions = WindowsSigningIdentity & {
   sign: ReturnType<typeof import('./windows-sign.mjs').createWindowsTokenSigner>
   inspect?: typeof inspectWindowsRuntimeSignature
   record: (event: object) => void
+  /** First-party files that must exist and carry the release signature even when already signed. */
+  releaseFiles?: readonly string[]
   /** Hardware-free restores on distinct targets; concurrency is a resolved positive integer. All restores and their verification drain before serial signing starts. */
   cache?: {
     restore: import('./windows-signature-cache.mjs').WindowsCachedSigner['restore']

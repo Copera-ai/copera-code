@@ -21,10 +21,18 @@ export interface WindowsTimestampOptions {
   wait?: (milliseconds: number) => Promise<unknown>
 }
 
+/** One timestamped signing request on a private copy, with separate verification before replacement. */
+export interface WindowsCombinedSigningOptions {
+  signAndTimestamp: (path: string) => Promise<void>
+  verify: (path: string) => Promise<void>
+  evidenceDirectory: string
+  record: (event: object) => void
+}
+
 /**
- * Complete a single verified hardware signature using bounded, isolated timestamp attempts.
+ * Complete a single signature with isolated timestamp retries only for hardware signing.
  * @param path Exclusively owned build file in trusted storage.
  * @param options Verified signer, public operations, certificate and retained audit storage.
- * @returns Resolves after a valid timestamp and exact normalized-content verification; failures preserve evidence.
+ * @returns Resolves after a valid timestamp and committed-byte verification; failures preserve evidence.
  */
-export function completeWindowsSignature(path: string, options: WindowsTimestampOptions): Promise<void>
+export function completeWindowsSignature(path: string, options: WindowsTimestampOptions | WindowsCombinedSigningOptions): Promise<void>

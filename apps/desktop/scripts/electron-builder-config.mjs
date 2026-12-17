@@ -1,8 +1,8 @@
 import { readInstallerLocales, renderInstallerStrings } from './installer-locales.mjs'
 import { officePackageDirectories } from '../../../scripts/libreoffice-packages.mjs'
-import { X509Certificate } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
+import { load } from 'js-yaml'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
@@ -14,19 +14,16 @@ import {
 } from './desktop-release-environment.mjs'
 import { notarizeMacOSDiskImageArtifact } from './notarize-macos-disk-images.mjs'
 import { verifyMacOSDiskImageSignature, verifyMacOSSignatureAfterSign } from './verify-macos-signature.mjs'
-import {
-  createWindowsTokenSigner,
-  installWindowsNsisBootstrapSigner,
-  resolveWindowsUpdatePublisher,
-  scrubWindowsSigningEnvironment,
-} from './windows-sign.mjs'
+import { installWindowsNsisBootstrapSigner, scrubWindowsSigningEnvironment } from './windows-sign.mjs'
+import { createWindowsReleaseSigning } from './windows-signing-provider.mjs'
 import { resolveDesktopAutoUpdateConfig } from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
 import { resolveDesktopBuildCommit } from './desktop-build-commit.mjs'
 import { resolveDesktopBuildVersion } from './desktop-build-version.mjs'
 import { desktopPolicyConfigured, resolveDesktopPolicyEnvironment } from './desktop-policy-environment.mjs'
 import { desktopArtifactOutput, desktopTargetBuildPaths, resolveDesktopBuildTarget } from './desktop-build-paths.mjs'
 import { installWindowsDirectoryInstaller } from './windows-directory-installer.mjs'
-import { preserveWindowsRuntimeSignature, signWindowsCode } from './windows-runtime-signature.mjs'
+import { matchesWindowsSignature } from './windows-signature-identity.mjs'
+import { inspectWindowsRuntimeSignature, preserveWindowsRuntimeSignature, signWindowsCode, WINDOWS_CUA_HELPER } from './windows-runtime-signature.mjs'
 import { prepareWindowsAsarUnpack, verifyWindowsAsarUnpack } from './windows-asar-unpack.mjs'
 import { recordPackagingEvent } from './packaging-run.mjs'
 import {
@@ -94,22 +91,17 @@ export function createElectronBuilderConfig(
     '**/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/**/*',
     // COPERA: the Windows helper starts from disk with its .NET runtime files beside the executable.
     '**/node_modules/@deepseek-ai/dsh-cua-windows/native/bin/**/*']
-  const windowsSigner = packagesWindows && !unsigned
-    ? createWindowsTokenSigner({
-        certificateFile: env.DSH_DESKTOP_WINDOWS_CER_FILE,
-        signTool: env.DSH_DESKTOP_WINDOWS_SIGNTOOL,
-        tokenPin: env.DSH_DESKTOP_WINDOWS_TOKEN_PIN,
-        keyContainer: env.DSH_DESKTOP_WINDOWS_KEY_CONTAINER,
-        preserveSignature: async path => {
-          for (const [sourceRoot, destinationRoot] of [[join(buildPaths.runtime, 'primary-runtime'), primaryRuntimeDestination], [buildPaths.dsh, dshDestination]]) {
-            if (destinationRoot !== undefined && await preserveWindowsRuntimeSignature(path, {
-              sourceRoot, destinationRoot, runDirectory: env.DSH_DESKTOP_PACKAGING_RUN_DIR,
-            })) return true
-          }
-          return false
-        },
+  const signing = packagesWindows && !unsigned
+    ? createWindowsReleaseSigning(env, async path => {
+        for (const [sourceRoot, destinationRoot] of [[join(buildPaths.runtime, 'primary-runtime'), primaryRuntimeDestination], [buildPaths.dsh, dshDestination]]) {
+          if (destinationRoot !== undefined && await preserveWindowsRuntimeSignature(path, {
+            sourceRoot, destinationRoot, runDirectory: env.DSH_DESKTOP_PACKAGING_RUN_DIR,
+          })) return true
+        }
+        return false
       })
     : undefined
+  const windowsSigner = signing?.sign
   if (windowsSigner !== undefined) {
     installWindowsNsisBootstrapSigner({ sign: windowsSigner })
   }
@@ -240,12 +232,24 @@ export function createElectronBuilderConfig(
     },
     afterSign: async context => {
       if (windowsSigner !== undefined) {
+        const resources = context.packager.getResourcesDir(context.appOutDir)
         await signWindowsCode(context.appOutDir, {
-          thumbprint: new X509Certificate(await readFile(env.DSH_DESKTOP_WINDOWS_CER_FILE)).fingerprint.replaceAll(':', ''),
+          ...signing.identity,
           sign: windowsSigner,
+          releaseFiles: preparedRuntime === undefined ? [
+            join(context.appOutDir, `${productIdentity.productName}.exe`),
+            join(resources, 'app.asar.unpacked/dsh', WINDOWS_CUA_HELPER),
+          ] : [],
           record: event => recordPackagingEvent(env.DSH_DESKTOP_PACKAGING_RUN_DIR, event),
         })
-        await verifyWindowsAsarUnpack(buildPaths.dsh, context.packager.getResourcesDir(context.appOutDir), windowsCode)
+        await verifyWindowsAsarUnpack(buildPaths.dsh, resources, windowsCode)
+        if (update && preparedRuntime === undefined && context.targets.some(target => target.name === 'nsis')) {
+          const feed = load(await readFile(join(resources, 'app-update.yml'), 'utf8'))
+          if (feed?.provider !== 'generic' || feed.url !== update.publicUrl || feed.channel !== update.channel
+            || !Array.isArray(feed.publisherName) || feed.publisherName.length !== 1 || feed.publisherName[0] !== signing.publisherName) {
+            throw new Error('Windows app-update.yml must match the configured feed, channel and signing publisher')
+          }
+        }
       }
       if (context.electronPlatformName !== 'darwin' || unsigned) return
       const appPath = join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`)
@@ -256,6 +260,11 @@ export function createElectronBuilderConfig(
       verifyMacOSSignatureAfterSign(context, macOSSigning ?? resolveMacOSSigningEnvironment(env))
     },
     artifactBuildCompleted: artifact => {
+      if (signing && artifact.file.endsWith('.exe')) {
+        return inspectWindowsRuntimeSignature(artifact.file).then(signature => {
+          if (!matchesWindowsSignature(signature, signing.identity)) throw new Error(`Windows installer signature verification failed: ${artifact.file}`)
+        })
+      }
       if (unsigned || !artifact.file.endsWith('.dmg')) return
       if (skipNotarization) {
         verifyMacOSDiskImageSignature(artifact.file, macOSSigning ?? resolveMacOSSigningEnvironment(env))
@@ -272,7 +281,7 @@ export function createElectronBuilderConfig(
       forceCodeSigning: !unsigned,
       signtoolOptions: {
         sign: windowsSigner,
-        publisherName: windowsSigner === undefined ? undefined : resolveWindowsUpdatePublisher(env.DSH_DESKTOP_WINDOWS_CER_FILE),
+        publisherName: signing?.publisherName,
         signingHashAlgorithms: ['sha256'],
       },
       target: ['nsis'],

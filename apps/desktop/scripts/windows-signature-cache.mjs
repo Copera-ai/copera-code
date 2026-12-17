@@ -1,4 +1,5 @@
 /** Cache complete signed files; corrupt entries stop the caller before hardware access. */
+import { matchesWindowsSignature } from './windows-signature-identity.mjs'
 import { createHash, randomUUID } from 'node:crypto'
 import { copyFile, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, rmdir, unlink, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve, toNamespacedPath } from 'node:path'
@@ -6,8 +7,8 @@ import { basename, dirname, join, resolve, toNamespacedPath } from 'node:path'
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 
 /**
- * Include public certificate and every file that controls signing output in the policy identity.
- * @param {readonly string[]} files Certificate, SignTool, signing script and signer implementation paths, in fixed order.
+ * Include the public signing identity and files that control signing output in the cache key.
+ * @param {readonly string[]} files Public identity, signing tools and signer implementation paths, in fixed order.
  * @returns {Promise<string>} Content identity independent of installation paths and PIN values.
  */
 export async function signatureCacheIdentity(files) {
@@ -26,11 +27,6 @@ async function directory(path) {
   if (!stat.isDirectory() || stat.isSymbolicLink() || normalize(await realpath(path)) !== normalize(path)) {
     throw new Error(`signature cache: expected unlinked directory: ${path}`)
   }
-}
-
-function validSignature(signature, thumbprint) {
-  return signature.status === 'Valid' && signature.timestamped
-    && signature.thumbprint?.toUpperCase() === thumbprint.toUpperCase()
 }
 
 async function readCacheEntry(entry, key) {
@@ -134,7 +130,7 @@ export function createCachedSigner(options) {
   async function verify(path) {
     const start = performance.now()
     try {
-      if (!validSignature(await options.inspect(path), options.thumbprint)) throw new Error('signature cache: invalid signature')
+      if (!matchesWindowsSignature(await options.inspect(path), options)) throw new Error('signature cache: invalid signature')
     } finally { statistics.verificationMs += performance.now() - start }
   }
   async function readEntry(entry, key, inputDigest) {

@@ -1,19 +1,18 @@
-import type { WindowsRuntimeSignature } from './windows-runtime-signature.mjs'
+import type { WindowsRuntimeSignature, WindowsSigningIdentity } from './windows-runtime-signature.mjs'
 import type { createWindowsTokenSigner } from './windows-sign.mjs'
 
 /** File-owned cache policy and existing supervised signing operations. */
-export interface WindowsSignatureCacheOptions {
+export type WindowsSignatureCacheOptions = WindowsSigningIdentity & {
   root: string
   identity: string
-  thumbprint: string
   sign: ReturnType<typeof createWindowsTokenSigner>
   inspect: (path: string) => Promise<WindowsRuntimeSignature>
   record: (event: object) => void
 }
 
 /**
- * Hash the public certificate and files controlling signing output in fixed order.
- * @param files Certificate and signing-toolchain paths, excluding credentials.
+ * Hash the public signing identity and files controlling signing output in fixed order.
+ * @param files Public identity and signing toolchain paths, excluding credentials.
  * @returns Content identity independent of installation paths and PIN values.
  */
 export function signatureCacheIdentity(files: readonly string[]): Promise<string>

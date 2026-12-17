@@ -1,13 +1,13 @@
 # Signing handoff (Copera Code)
 
-This page is a task brief for the person who holds the Copera signing keys (the Apple **Account Holder** of the Copera LLC team, and the holder of the Windows EV token) and for the coding agent working with them. It says what to build, how to sign it, how to check it, and what to hand back. The reference for every variable and command is [signing.md](signing.md); this page does not repeat it, and where the two disagree, signing.md wins.
+This page is a task brief for the person who holds the Copera signing keys (the Apple **Account Holder** of the Copera LLC team, and the authorized Windows signing operator) and for the coding agent working with them. It says what to build, how to sign it, how to check it, and what to hand back. The reference for every variable and command is [signing.md](signing.md); this page does not repeat it, and where the two disagree, signing.md wins.
 
 ## Where things stand
 
 - Branch: `master` on `Copera-ai/copera-code`. Build from its tip.
 - **macOS:** validated end to end on an Apple Silicon Mac with an unsigned build (macOS 27, Node 24.22.3, pnpm 11.28.5): the unsigned package builds, `pack-npm` and `verify-pack` pass, browser OAuth sign-in works, a real access-token refresh after one hour works without a new sign-in, the revoked token is refused by the API, `~/.dsh` is untouched, and the app only talks to `127.0.0.1` and `api.copera.ai` / `app.copera.ai`. Gates passed: `typecheck`, `lint`, Copera package specs, `apps/desktop/tests`, `build:desktop`, `check:i18n`, `doc-sync`. Signing and notarization were **not** run: no Developer ID Application certificate with a private key was available.
 - **Computer use:** ships in both Desktop targets. Its helper is signed separately before packaging on macOS (extra commands below) and by packaging on Windows after one extra build command. The ad-hoc helper builds locally as `Copera Code Computer Use.app` (`ai.copera.code.computer-use`); an unsigned package containing it and a signed run have not been verified yet.
-- **Windows:** **never packaged or run.** The only test machine was Windows on ARM, and `package-target.ts` refuses non-x64 hosts. Your Windows run is the first one, so it also has to do the smoke checks below.
+- The signed Windows x64 installer still needs verification on a Windows x64 host. Complete the [signature and smoke checks](#windows-signed) before release.
 
 ## Your tasks
 
@@ -83,14 +83,11 @@ Then copy the DMG to another Mac (or download it, so it carries the quarantine f
 
 ## Windows (signed)
 
-**Host:** Windows on **x64** (ARM is refused). Requirements: PowerShell 7 (`pwsh`), Git, Python, `tar`, Visual Studio C++ Build Tools with a Windows SDK, the SafeNet client, and a SafeNet-compatible `signtool.exe`. Keep the EV token attached and unlocked for the whole run.
+Use Windows x64 with PowerShell 7, Git, Python, tar, the Visual Studio C++ Build Tools, Windows SDK and .NET 10 SDK. Follow [Windows signing setup](signing.md#windows) to select Azure Artifact Signing with the Copera profile or the SafeNet EV token.
 
-**Settings** in `apps/desktop/.env.windows` (see [signing.md → Windows](signing.md#windows)): `DSH_DESKTOP_WINDOWS_CER_FILE`, `DSH_DESKTOP_WINDOWS_SIGNTOOL`, `DSH_DESKTOP_WINDOWS_KEY_CONTAINER`, `DSH_DESKTOP_WINDOWS_TOKEN_PIN`. The PIN is stored in plaintext, so restrict the file's access and delete it after the build if the machine is shared.
-
-**Build.** First publish the Computer Use helper (needs the .NET 10 SDK on `PATH`); packaging signs it with the token together with the rest of the runtime:
+Build the helper before checking the configuration. The last command sends real signing requests.
 
 ```powershell
-pnpm --dir apps/desktop run check:package
 pnpm --dir packages/experimental/cua-windows run build:native:x64
 pnpm run package:desktop:win:x64 --check
 pnpm run package:desktop:win:x64
@@ -98,22 +95,30 @@ pnpm run package:desktop:win:x64
 
 Output: `apps/desktop/.desktop-build/targets/win-x64/artifacts/` (`copera-code-<version>-win-x64.exe`, `.exe.blockmap`, `stable.yml`, `win-x64-release.json`).
 
-**Verify the signature:**
+Verify the installer, app and Computer Use helper before installing. Use the same SignTool path as in the signing file.
 
 ```powershell
-$exe = Get-ChildItem apps/desktop/.desktop-build/targets/win-x64/artifacts/copera-code-*-win-x64.exe
-& "<signtool.exe path from DSH_DESKTOP_WINDOWS_SIGNTOOL>" verify /pa /v $exe.FullName
-Get-AuthenticodeSignature $exe.FullName | Format-List Status, SignerCertificate, TimeStamperCertificate
+$tool = '<absolute path to signtool.exe>'
+$artifacts = 'apps/desktop/.desktop-build/targets/win-x64/artifacts'
+$exe = Get-Item "$artifacts/copera-code-*-win-x64.exe"
+$app = "$artifacts/win-unpacked"
+$helper = "$app/resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/dsh-cua-windows/native/bin/win-x64/dsh-cua-windows.exe"
+foreach ($file in @($exe.FullName, "$app/Copera Code.exe", $helper)) {
+    & $tool verify /pa /all /tw /v $file
+    if ($LASTEXITCODE -ne 0) { throw "Signature or timestamp verification failed for $file" }
+    Get-AuthenticodeSignature -LiteralPath $file | Format-List Status, SignerCertificate, TimeStamperCertificate
+}
+Get-Content "$app/resources/app-update.yml"
 Get-FileHash -Algorithm SHA256 $exe.FullName
 ```
 
-`Status` must be `Valid` and a timestamp must be present. The installer's publisher must show the certificate's organization.
+Require `Valid`, a timestamp and the approved publisher on all three files. Check that the embedded `publisherName` matches their `CN`, `O` and `C`, the channel is `stable` and the feed points to `https://desktop.copera.io/copera-code/win-x64/`. Azure leaf thumbprints can change on renewal.
 
 **Smoke checks (first Windows run).** Install the signed installer as a normal user and record pass or fail for each line:
 
 | # | Check | Expected |
 |---|---|---|
-| W1 | SmartScreen | A signed EV installer normally opens with no "Windows protected your PC" prompt. If the prompt appears, note it; reputation can lag on a new certificate |
+| W1 | SmartScreen | Record any "Windows protected your PC" prompt and the displayed publisher |
 | W2 | Installer | Copera branding and "Copera Code" texts; per-user install, no administrator prompt, default folder `%LOCALAPPDATA%\Programs\Copera Code` |
 | W3 | Start menu and icons | "Copera Code" shortcut; exe, taskbar and tray icons are Copera's; tray tooltip and menu say Copera Code |
 | W4 | First launch | Opens the main window with the Copera sign-in; no DeepSeek welcome window |
