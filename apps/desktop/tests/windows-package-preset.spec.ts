@@ -60,6 +60,17 @@ it('resolves signing file paths relative to the secret file and rejects public o
   })
 })
 
+it('directs Windows signing options in a public preset to the private signing file', async () => {
+  await withPreset(async (root) => {
+    const env = { DSH_PACKAGING_CONFIG_DIR: root, DSH_PACKAGING_PRESET: 'test' }
+    await writeFile(join(root, 'presets/test.env'),
+      'DSH_DESKTOP_AUTO_UPDATE_ENV=test\r\nDSH_DESKTOP_WINDOWS_SIGNING_PROVIDER=azure\r\n')
+    const load = () => loadDesktopPackageEnvironment('win32', env, root)
+    expect(load).toThrow(/unsupported setting DSH_DESKTOP_WINDOWS_SIGNING_PROVIDER.*secrets\/windows-signing\.env/u)
+    expect(load).not.toThrow('=azure')
+  })
+})
+
 it('preserves the selected preset when Windows environment enumeration uses lowercase keys', async () => {
   await withPreset(async (root) => {
     const values: NodeJS.ProcessEnv = { dsh_packaging_config_dir: root, dsh_packaging_preset: 'test' }

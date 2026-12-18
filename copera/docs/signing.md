@@ -125,7 +125,7 @@ Electron carries an ad-hoc signature, so the app runs on the machine that built 
 
 Requirements: Windows on x64, Node and pnpm as above, Git, PowerShell 7 (`pwsh`) on `PATH`, `tar`, Python (set `PYTHON` when it is not on `PATH`), and the Visual Studio C++ Build Tools with a Windows SDK. The toolchain preflight checks them.
 
-Unlike macOS, every Windows build reads `apps/desktop/.env.windows`. The template works unchanged for an unsigned build:
+Without a [machine preset](#where-the-settings-come-from), Windows builds read `apps/desktop/.env.windows`. If the file is missing, copy the template for an unsigned build. Keep an existing file intact.
 
 ```powershell
 Copy-Item apps/desktop/.env.windows.example apps/desktop/.env.windows
@@ -201,6 +201,10 @@ pnpm --dir apps/desktop run verify:mac-signature -- "apps/desktop/.desktop-build
 ## Windows
 
 Use Windows x64 with the [Windows build tools](#unsigned-build-on-windows-x64). Publish the [Computer Use helper](#computer-use) with .NET 10 before checking a signed build. Configure one provider in `apps/desktop/.env.windows` or the machine preset’s `secrets/windows-signing.env`. The same provider signs the runtimes, Computer Use helper, app, NSIS tools, uninstaller and installer.
+
+If `--check` rejects `DSH_DESKTOP_WINDOWS_SIGNING_PROVIDER`, check the file path in the error. A public `presets/<preset>.env` cannot contain signing fields. Use `secrets/windows-signing.env` for that machine or clear `DSH_PACKAGING_PRESET` in the current shell to select `.env.windows`. For a local file, check that the template and loader are from the same checkout. Retype the key using plain ASCII if needed. The loader ignores whitespace, byte-order marks and zero-width spaces around names. It rejects hidden characters inside a name and distinct spellings that resolve to the same key.
+
+From the repository root, `pnpm exec vitest run apps/desktop/tests/desktop-package-environment.spec.ts -t "Windows template"` exercises the checked-in template using temporary settings and inert files. This test runs without your signing files, Azure login or token.
 
 ### Azure Artifact Signing
 

@@ -35,7 +35,8 @@ export function localMacOSPackageEnvironment(environment = process.env) {
 }
 
 /**
- * Read a machine preset when selected, otherwise the target's required dotenv; no ambient release fallback.
+ * Read a machine preset when selected, otherwise the target's required dotenv. Windows signing fields
+ * belong in the target dotenv or the preset's private signing file. Ambient release settings are ignored.
  * PACKAGE_MACOS_ZIP_COMPRESSION_LEVEL overrides the Mac file setting with 3 or 7; an empty value is invalid.
  * Any defined Mac ZIP override rejects Windows, including an empty value; nonempty Windows overrides reject macOS.
  * PACKAGE_TEST_RELEASE_ID overrides the test preset only; blank retains its configured ID.
@@ -69,11 +70,16 @@ export function loadDesktopPackageEnvironment(platform, environment = process.en
   const publicPlatformSetting = platform === 'win32'
     ? /^DSH_DESKTOP_WINDOWS_(?:SIGNATURE_CACHE_(?:DIR|CONCURRENCY)|PACK_CONCURRENCY|COMPRESSION_LEVEL)$/u
     : /^DSH_DESKTOP_MACOS_(?:SIGNATURE_CACHE_DIR|PACK_CONCURRENCY|ZIP_COMPRESSION_LEVEL|DOWNLOAD_PROXY|NOTARIZATION_PROXY)$/u
-  const settings = readSettings(path, name => preset === undefined
-    ? SHARED_SETTING.test(name) || (platform === 'win32'
-        ? publicPlatformSetting.test(name) || WINDOWS_SIGNING_FIELDS.includes(name)
-        : MACOS_SETTING.test(name))
-    : /^(?:DSH_DESKTOP_(?:APP_ID|UPDATES|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_(?:ORIGIN|RELEASE_ID))$/u.test(name) || publicPlatformSetting.test(name))
+  const settings = readSettings(path, name => {
+    if (platform === 'win32' && WINDOWS_SIGNING_FIELDS.includes(name)) {
+      if (preset !== undefined) {
+        throw new Error(`desktop package: unsupported setting ${name} in ${path}. Put Windows signing settings in secrets/windows-signing.env.`)
+      }
+      return true
+    }
+    if (preset === undefined) return SHARED_SETTING.test(name) || (platform === 'win32' ? publicPlatformSetting : MACOS_SETTING).test(name)
+    return publicPlatformSetting.test(name) || /^(?:DSH_DESKTOP_(?:APP_ID|UPDATES|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_(?:ORIGIN|RELEASE_ID))$/u.test(name)
+  })
   if (preset !== undefined) {
     if (settings.DSH_DESKTOP_AUTO_UPDATE_ENV !== preset) throw new Error('desktop package: preset deployment must match its name')
     if (!options.unsigned && (platform === 'darwin' || !options.prepareOnly)) {
