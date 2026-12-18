@@ -1,7 +1,8 @@
 /** Read file-owned packaging settings without loading packaging dependencies. */
 
 /**
- * Read an explicitly selected dotenv without exposing credential-bearing parser errors.
+ * Strip surrounding whitespace, byte-order marks and zero-width spaces from parsed names only.
+ * Reject conflicting spellings without exposing values in diagnostics.
  * @param path - Selected file; relative file settings resolve beside it.
  * @param accepts - Whether this file may declare a setting.
  * @returns Validated file settings.

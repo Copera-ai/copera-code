@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -6,6 +6,7 @@ import { loadDesktopPackageEnvironment, localMacOSPackageEnvironment, validateDe
 import { resolveWindowsPackageSettings } from '../scripts/windows-package-settings.mjs'
 
 const WINDOWS = { platform: 'win32', arch: 'x64' } as const
+const WINDOWS_TEMPLATE = new URL('../.env.windows.example', import.meta.url)
 const MACOS = { platform: 'darwin', arch: 'arm64' } as const
 // COPERA: these upstream cases exercise the update feed and policy, which DSH_DESKTOP_UPDATES=on retains.
 const POLICY = { DSH_DESKTOP_UPDATES: 'on', DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN: 'https://policy.example.com',
@@ -26,6 +27,75 @@ async function withDirectory(action: (directory: string) => Promise<void>): Prom
 }
 
 describe('Desktop local packaging configuration', () => {
+  it('loads and checks the documented Azure settings in the Windows template', async () => {
+    await withDirectory(async (directory) => {
+      const tools = join(directory, 'Program Files (x86)')
+      await mkdir(tools)
+      const signTool = join(tools, 'signtool.exe')
+      const dlib = join(tools, 'Azure.CodeSigning.Dlib.dll')
+      await writeFile(signTool, 'inert')
+      await writeFile(dlib, 'inert')
+      const template = await readFile(WINDOWS_TEMPLATE, 'utf8')
+      const azure = template.replace('DSH_DESKTOP_WINDOWS_SIGNING_PROVIDER=safenet', 'DSH_DESKTOP_WINDOWS_SIGNING_PROVIDER=azure')
+        .replace('DSH_DESKTOP_WINDOWS_SIGNTOOL=', 'DSH_DESKTOP_WINDOWS_SIGNTOOL="Program Files (x86)/signtool.exe"')
+        .replace('DSH_DESKTOP_WINDOWS_AZURE_DLIB=', 'DSH_DESKTOP_WINDOWS_AZURE_DLIB="Program Files (x86)/Azure.CodeSigning.Dlib.dll"')
+      await writeFile(join(directory, '.env.windows'), '\uFEFF' + azure.replace(/\r?\n/gu, '\r\n'))
+      const selected = loadDesktopPackageEnvironment('win32', {}, directory)
+      expect(selected).toMatchObject({
+        DSH_DESKTOP_WINDOWS_SIGNING_PROVIDER: 'azure',
+        DSH_DESKTOP_WINDOWS_SIGNTOOL: signTool,
+        DSH_DESKTOP_WINDOWS_AZURE_DLIB: dlib,
+        DSH_DESKTOP_WINDOWS_CER_FILE: '',
+        DSH_DESKTOP_WINDOWS_KEY_CONTAINER: '',
+        DSH_DESKTOP_WINDOWS_TOKEN_PIN: '',
+      })
+      validateDesktopPackageEnvironment({ ...selected, DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_DIR: 'C:\\cache' }, WINDOWS)
+    })
+  })
+
+  it('keeps SafeNet certificate validation for the Windows template and legacy files', async () => {
+    await withDirectory(async (directory) => {
+      const template = await readFile(WINDOWS_TEMPLATE, 'utf8')
+      const legacy = template.replace(/^DSH_DESKTOP_WINDOWS_(?:SIGNING_PROVIDER|AZURE_DLIB)=.*$/gmu, '')
+      for (const contents of [template, legacy]) {
+        await writeFile(join(directory, '.env.windows'), contents)
+        const selected = loadDesktopPackageEnvironment('win32', {}, directory)
+        expect(selected.DSH_DESKTOP_WINDOWS_SIGNING_PROVIDER).toBe(contents === template ? 'safenet' : undefined)
+        expect(() => { validateDesktopPackageEnvironment(selected, WINDOWS) }).toThrow('DSH_DESKTOP_WINDOWS_CER_FILE')
+      }
+    })
+  })
+
+  it('ignores copied whitespace around setting names while preserving literal quoted values', async () => {
+    await withDirectory(async (directory) => {
+      await writeFile(join(directory, '.env.windows'), [
+        '# Signing settings',
+        '\uFEFFDSH_DESKTOP_WINDOWS_SIGNING_PROVIDER\u00a0=azure',
+        '\u200bDSH_DESKTOP_WINDOWS_AZURE_DLIB\u200b="tools/Azure.CodeSigning.Dlib.dll"',
+        'DSH_DESKTOP_WINDOWS_TOKEN_PIN=" \u200b# fixture\u00a0 "',
+      ].join('\r\n'))
+      expect(loadDesktopPackageEnvironment('win32', {}, directory)).toMatchObject({
+        DSH_DESKTOP_WINDOWS_SIGNING_PROVIDER: 'azure',
+        DSH_DESKTOP_WINDOWS_AZURE_DLIB: join(directory, 'tools/Azure.CodeSigning.Dlib.dll'),
+        DSH_DESKTOP_WINDOWS_TOKEN_PIN: ' \u200b# fixture\u00a0 ',
+      })
+    })
+  })
+
+  it('rejects ambiguous or malformed signing names without logging values', async () => {
+    await withDirectory(async (directory) => {
+      const load = () => loadDesktopPackageEnvironment('win32', {}, directory)
+      const file = join(directory, '.env.windows')
+      const key = 'DSH_DESKTOP_WINDOWS_SIGNING_PROVIDER'
+      await writeFile(file, key + '=safenet\r\n\uFEFF' + key + '=fixture-value\r\n')
+      expect(load).toThrow('duplicate setting ' + key)
+      expect(load).not.toThrow('fixture-value')
+      await writeFile(file, 'DSH_DESKTOP_WINDOWS_SIGNING_\u200bPROVIDER=fixture-value\r\n')
+      expect(load).toThrow('invalid setting name')
+      expect(load).not.toThrow('fixture-value')
+    })
+  })
+
   it('loads file-owned compression and defaults to fast Windows archive compression', async () => {
     expect(resolveWindowsPackageSettings({}).compressionLevel).toBe(3)
     await withDirectory(async (directory) => {
